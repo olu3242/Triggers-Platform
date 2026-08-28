@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { invokeEdgeFunction } from '../lib/edgeFunctions';
 
 interface RefinementSuggestion {
   keyPoints: string[];
@@ -29,27 +30,9 @@ export function useIdeaRefinement() {
     setRefinement(null);
 
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-      const response = await fetch(
-        `${supabaseUrl}/functions/v1/refine-idea`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${supabaseKey}`,
-          },
-          body: JSON.stringify({ idea_id: ideaId }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to get refinement suggestions');
-      }
-
-      const data: RefinementResponse = await response.json();
+      const data = await invokeEdgeFunction<RefinementResponse>('refine-idea', {
+        body: { idea_id: ideaId },
+      });
 
       if (data.success && data.refinement) {
         setRefinement(data.refinement);

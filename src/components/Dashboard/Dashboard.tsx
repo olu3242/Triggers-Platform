@@ -23,6 +23,7 @@ import { LoadingSpinner } from '../shared/LoadingSpinner';
 import CelebrationToast from '../shared/CelebrationToast';
 import { AdminDashboard } from '../Admin/AdminDashboard';
 import MyInvitesView from '../squads/MyInvitesView';
+import { GlobalInnovationFeed } from '../intelligence/GlobalInnovationFeed';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -62,35 +63,6 @@ export function Dashboard() {
     }
   };
 
-  const handleVoteIdea = async (ideaId: string) => {
-    try {
-      const { data: existingVote } = await supabase
-        .from('votes')
-        .select('*')
-        .eq('idea_id', ideaId)
-        .eq('user_id', user?.id)
-        .maybeSingle();
-
-      if (existingVote) {
-        await supabase
-          .from('votes')
-          .delete()
-          .eq('id', existingVote.id);
-      } else {
-        await supabase
-          .from('votes')
-          .insert({
-            idea_id: ideaId,
-            user_id: user?.id,
-          });
-      }
-
-      await loadIdeas();
-    } catch (error) {
-      console.error('Error voting on idea:', error);
-    }
-  };
-
   const handleDeleteIdea = async (id: string) => {
     if (!confirm('Are you sure you want to delete this idea?')) return;
 
@@ -126,6 +98,8 @@ export function Dashboard() {
         return <AdminDashboard onBackToDashboard={() => setCurrentView('dashboard')} />;
       case 'invites':
         return <MyInvitesView />;
+      case 'community':
+        return <GlobalInnovationFeed />;
       case 'knowledge':
         return <KnowledgeLibrary />;
       case 'network':
@@ -189,7 +163,6 @@ export function Dashboard() {
                     <IdeaCard
                       key={idea.id}
                       idea={idea}
-                      onVote={handleVoteIdea}
                       onEdit={(id) => console.log('Edit idea:', id)}
                       onDelete={handleDeleteIdea}
                       onViewDetails={(id) => {
@@ -223,8 +196,7 @@ export function Dashboard() {
       {showCreateModal && (
         <CreateIdeaModal
           onClose={() => setShowCreateModal(false)}
-          onCreated={(ideaId) => {
-            setShowCreateModal(false);
+          onCreated={() => {
             loadIdeas();
           }}
         />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 import { AlertOctagon, CheckCircle, Clock } from 'lucide-react';
 
 interface Escalation {
@@ -41,10 +42,7 @@ export function EscalationsManagement() {
     const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/resolve-escalation`;
     await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({ escalation_id: id, status }),
     });
     fetchEscalations();

@@ -10,6 +10,9 @@ node_modules
 dist
 dist-ssr
 *.local
+playwright-report
+test-results
+supabase/.temp
 
 .vscode/*
 !.vscode/extensions.json
@@ -19,5 +22,8 @@ dist-ssr
 *.ntvs*
 *.njsproj
 *.sln
+*.code-workspace
 *.sw?
 .env
+
+.vercel

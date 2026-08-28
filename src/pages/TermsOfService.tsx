@@ -1,4 +1,4 @@
-import { LegalPageLayout, LegalSection, LegalSubsection, LegalList } from '../components/legal/LegalPageLayout';
+import { LegalPageLayout, LegalSection, LegalList } from '../components/legal/LegalPageLayout';
 
 export function TermsOfService() {
   return (

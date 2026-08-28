@@ -1,15 +1,23 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { logActivity } from '../../lib/activityLogger';
 import { useLegalConsent } from '../../hooks/useLegalConsent';
 import { LegalAcceptanceModal } from '../legal/LegalAcceptanceModal';
 import { TriggerMeaningNotice } from '../legal/TriggerMeaningNotice';
+import {
+  IdeaSubmissionError,
+  submitIdea,
+  TRIGGER_DESCRIPTION_MAX_LENGTH,
+  TRIGGER_DESCRIPTION_MIN_LENGTH,
+  TRIGGER_TITLE_MAX_LENGTH,
+  TRIGGER_TITLE_MIN_LENGTH,
+  type SubmitIdeaInput,
+} from '../../services/ideaSubmission';
 
 interface CreateIdeaModalProps {
   onClose: () => void;
   onCreated: (ideaId: string) => void;
+  submitIdeaAction?: (input: SubmitIdeaInput) => ReturnType<typeof submitIdea>;
 }
 
 const TRIGGER_TYPES = [
@@ -21,7 +29,7 @@ const TRIGGER_TYPES = [
   { value: 'crisis', label: 'Crisis Trigger', desc: 'Emergency mobilization for urgent situations' },
 ];
 
-export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
+export function CreateIdeaModal({ onClose, onCreated, submitIdeaAction = submitIdea }: CreateIdeaModalProps) {
   const { user } = useAuth();
   const { hasAccepted, loading: consentLoading, refreshConsent } = useLegalConsent(user?.id);
   const [showLegalModal, setShowLegalModal] = useState(false);
@@ -29,11 +37,11 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
   const [description, setDescription] = useState('');
   const [triggerType, setTriggerType] = useState('idea');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<IdeaSubmissionError | null>(null);
+  const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
+  const runSubmission = async () => {
+    if (loading) return;
 
     if (!hasAccepted) {
       setShowLegalModal(true);
@@ -41,37 +49,28 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
     }
 
     setLoading(true);
-    setError('');
+    setError(null);
 
     try {
-      const { data, error } = await supabase
-        .from('ideas')
-        .insert({
-          submitted_by: user.id,
-          title,
-          description,
-          category: triggerType,
-          status: 'submitted',
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await logActivity({
-        type: 'idea_created',
-        message: `Submitted new idea: "${title}"`,
-        entity_id: data.id,
-        user_id: user.id,
-        metadata: { idea_title: title, trigger_type: triggerType }
-      });
-
-      onCreated(data.id);
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit idea');
+      const persisted = await submitIdeaAction({ title, description, triggerType });
+      setSuccess(true);
+      onCreated(persisted.id);
+    } catch (err: unknown) {
+      setError(err instanceof IdeaSubmissionError
+        ? err
+        : new IdeaSubmissionError(
+            'DATABASE_ERROR',
+            "We couldn't submit your Trigger. Please try again. If this continues, contact support.",
+            true,
+          ));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void runSubmission();
   };
 
   const handleLegalAccept = () => {
@@ -105,16 +104,30 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
           <TriggerMeaningNotice />
         </div>
 
-        {error && (
-          <div className="bg-fire bg-opacity-10 border border-fire text-ember px-4 py-3 mb-4">
-            {error}
+        {success ? (
+          <div role="status" className="bg-green-950 border border-green-600 text-green-200 px-4 py-4 mb-4">
+            <h3 className="font-barlow-condensed font-bold uppercase">Trigger submitted successfully.</h3>
+            <p className="mt-1 text-sm">Your Trigger is saved and is now visible in My Ideas.</p>
+            <button type="button" onClick={onClose} className="mt-4 px-4 py-2 bg-green-600 text-white font-bold uppercase">
+              Done
+            </button>
+          </div>
+        ) : error && (
+          <div role="alert" className="bg-fire bg-opacity-10 border border-fire text-ember px-4 py-3 mb-4">
+            <h3 className="font-barlow-condensed font-bold uppercase">Trigger not submitted</h3>
+            <p className="mt-1">{error.userMessage}</p>
+            {error.retryable && (
+              <button type="button" onClick={() => void runSubmission()} disabled={loading} className="mt-3 underline font-semibold disabled:opacity-50">
+                Retry
+              </button>
+            )}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {!success && <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label htmlFor="title" className="block text-sm font-barlow-condensed font-medium text-dim mb-2 uppercase tracking-wider">
-              Idea Title
+              Trigger Title
             </label>
             <input
               id="title"
@@ -122,6 +135,8 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
+              minLength={TRIGGER_TITLE_MIN_LENGTH}
+              maxLength={TRIGGER_TITLE_MAX_LENGTH}
               className="w-full px-4 py-3 bg-steel border border-graphite text-bone placeholder-ash focus:border-fire focus:outline-none font-barlow"
               placeholder="e.g., Universal Digital ID for Youth Workforce Entry"
             />
@@ -154,6 +169,8 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
+              minLength={TRIGGER_DESCRIPTION_MIN_LENGTH}
+              maxLength={TRIGGER_DESCRIPTION_MAX_LENGTH}
               rows={6}
               className="w-full px-4 py-3 bg-steel border border-graphite text-bone placeholder-ash focus:border-fire focus:outline-none resize-none font-barlow"
               placeholder="Describe your idea, the problem it solves, and the change you want to see..."
@@ -170,13 +187,13 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || consentLoading}
               className="flex-1 px-4 py-3 bg-fire text-ink hover:bg-ember disabled:opacity-50 disabled:cursor-not-allowed transition-all font-barlow-condensed font-bold uppercase tracking-wider"
             >
-              {loading ? 'Submitting...' : 'Submit Idea'}
+              {loading ? 'Submitting...' : consentLoading ? 'Checking policies...' : 'Submit Trigger'}
             </button>
           </div>
-        </form>
+        </form>}
       </div>
     </div>
     </>

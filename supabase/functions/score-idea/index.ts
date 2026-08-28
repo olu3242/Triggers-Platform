@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,11 +27,47 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const authorization = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !anonKey) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(
+      authorization.slice("Bearer ".length),
+    );
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ error: "Invalid or expired session" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { title, description, category }: ScoreRequest = await req.json();
+
+    if (!title?.trim() || !description?.trim()) {
+      return new Response(JSON.stringify({ error: "title and description are required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     if (!openaiKey) {
-      throw new Error("OpenAI API key not configured");
+      return new Response(JSON.stringify({
+        error: "AI scoring is not configured",
+        code: "CREDENTIAL_GAP",
+      }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const prompt = `You are an AI innovation evaluator for the TRIGGERS civic innovation platform.
@@ -95,9 +132,7 @@ Return ONLY valid JSON in this exact format:
 
     return new Response(
       JSON.stringify({
-        error: error.message || "Failed to score idea",
-        impact_score: 50,
-        impact_summary: "Unable to generate AI score at this time. Default score applied."
+        error: error instanceof Error ? error.message : "Failed to score idea",
       }),
       {
         status: 500,

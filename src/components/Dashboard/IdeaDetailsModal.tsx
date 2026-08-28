@@ -12,6 +12,9 @@ import { RefinementModal } from './RefinementModal';
 import { useVoteMomentum } from '../../hooks/useVoteMomentum';
 import { useIdeaRefinement } from '../../hooks/useIdeaRefinement';
 import { SocialSharePanel } from '../social/SocialSharePanel';
+import { AdvancedVotePanel } from '../voting/AdvancedVotePanel';
+import { ConvictionMeter } from '../voting/ConvictionMeter';
+import { PrimeTimeBanner } from '../voting/PrimeTimeBanner';
 import { format } from 'date-fns';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
@@ -208,6 +211,20 @@ export function IdeaDetailsModal({ idea, onClose }: IdeaDetailsModalProps) {
               Trigger Momentum System
             </h3>
             <TriggerMomentum ideaId={idea.id} impactScore={idea.impact_score || 0} />
+          </div>
+
+          <div className="border-t border-steel pt-8 mt-8 space-y-5">
+            <div>
+              <h3 className="text-xl font-barlow-condensed font-bold text-bone uppercase tracking-wider">
+                Conviction Voting
+              </h3>
+              <p className="mt-1 text-sm text-mist">
+                Advanced quadratic-credit voting is separate from Upward and Try Again momentum. Its score can activate Double Trigger and schedule Prime Time.
+              </p>
+            </div>
+            <PrimeTimeBanner ideaId={idea.id} />
+            <ConvictionMeter ideaId={idea.id} />
+            <AdvancedVotePanel ideaId={idea.id} />
           </div>
 
           {idea.problem_statement && (

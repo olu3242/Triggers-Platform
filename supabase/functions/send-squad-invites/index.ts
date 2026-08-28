@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { authenticateRequest, FunctionAuthError } from '../_shared/auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,21 +15,19 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { trigger_id, invited_by, limit = 5 } = await req.json();
+    const { user, service: supabase } = await authenticateRequest(req);
+    const invitedBy = user!.id;
+    const { trigger_id, limit = 5 } = await req.json();
 
-    if (!trigger_id || !invited_by) {
+    if (!trigger_id) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'trigger_id and invited_by are required' }),
+        JSON.stringify({ ok: false, error: 'trigger_id is required' }),
         {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
     }
-
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
 
     const { data: candidates, error: candidatesError } = await supabase
       .from('squad_candidate_matches')
@@ -43,11 +41,16 @@ Deno.serve(async (req: Request) => {
 
     const { data: trigger, error: triggerError } = await supabase
       .from('innovation_triggers')
-      .select('id, title')
+      .select('id, title, submitted_by')
       .eq('id', trigger_id)
       .single();
 
     if (triggerError) throw triggerError;
+
+    const { data: isAdmin } = await supabase.rpc('is_admin', { check_user_id: invitedBy });
+    if (trigger.submitted_by !== invitedBy && !isAdmin) {
+      throw new FunctionAuthError('Only the trigger owner or an admin can send squad invites', 403);
+    }
 
     let invitesSent = 0;
 
@@ -58,7 +61,7 @@ Deno.serve(async (req: Request) => {
           user_id: candidate.user_id,
           role_name: 'Builder',
           status: 'pending',
-          invited_by,
+          invited_by: invitedBy,
         },
         { onConflict: 'trigger_id,user_id' }
       );
@@ -104,7 +107,7 @@ Deno.serve(async (req: Request) => {
         records_affected: invitesSent,
         result_message: `Sent ${invitesSent} squad invites.`,
         completed_at: new Date().toISOString(),
-        triggered_by: invited_by,
+        triggered_by: invitedBy,
       },
     ]);
 
@@ -123,7 +126,7 @@ Deno.serve(async (req: Request) => {
         error: error instanceof Error ? error.message : 'Unknown error',
       }),
       {
-        status: 500,
+        status: error instanceof FunctionAuthError ? error.status : 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

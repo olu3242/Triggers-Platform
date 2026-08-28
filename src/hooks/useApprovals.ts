@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 
 interface ApprovalRequest {
   id: string;
@@ -108,10 +109,7 @@ export function useApprovals(approvalType?: string) {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${endpoint}`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          },
+          headers: await authenticatedEdgeHeaders(),
           body: JSON.stringify({
             approval_request_id: approvalRequestId,
             reviewed_by: userId,

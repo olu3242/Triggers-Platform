@@ -12,6 +12,7 @@ export function SharePreviewCard({ title, text, channel }: SharePreviewCardProps
         <span className="text-xs text-slate-400 capitalize">{channel.replace('_', ' ')}</span>
       </div>
       <div className="bg-slate-900/50 rounded p-3 border border-slate-700/50">
+        <p className="text-sm font-semibold text-white mb-2">{title}</p>
         <p className="text-sm text-slate-300 whitespace-pre-wrap">{text}</p>
       </div>
     </div>

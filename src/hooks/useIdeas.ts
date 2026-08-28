@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/supabase';
+import { submitIdea as submitPersistedIdea } from '../services/ideaSubmission';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -52,57 +53,8 @@ export function useIdeas() {
   }
 
   async function submitIdea(title: string, description: string, category: string) {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      throw new Error('You must be logged in to submit an idea');
-    }
-
-    const { data, error: submitError } = await supabase
-      .from('ideas')
-      .insert([
-        {
-          title,
-          description,
-          category,
-          submitted_by: user.id,
-        },
-      ])
-      .select()
-      .single();
-
-    if (submitError) throw submitError;
-
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    await fetch(`${supabaseUrl}/functions/v1/score-idea`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${supabaseAnonKey}`,
-      },
-      body: JSON.stringify({
-        title,
-        description,
-        category,
-      }),
-    }).then(async (res) => {
-      const scoreData = await res.json();
-
-      if (data) {
-        await supabase
-          .from('ideas')
-          .update({
-            impact_score: scoreData.impact_score,
-            impact_summary: scoreData.impact_summary,
-          })
-          .eq('id', data.id);
-      }
-    }).catch((err) => {
-      console.error('Failed to score idea:', err);
-    });
-
+    const data = await submitPersistedIdea({ title, description, triggerType: category });
+    await loadIdeas();
     return data;
   }
 

@@ -28,7 +28,7 @@ const statusIcons: Record<string, any> = {
   rejected: XCircle,
 };
 
-export function SponsorshipApprovalCard({ approval, commitmentId, onApprove, onReject, canApprove }: Props) {
+export function SponsorshipApprovalCard({ approval, onApprove, onReject, canApprove }: Props) {
   const [notes, setNotes] = useState('');
   const [processing, setProcessing] = useState(false);
 

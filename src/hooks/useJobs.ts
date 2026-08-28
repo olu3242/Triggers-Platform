@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 
 interface ScheduledJob {
   id: string;
@@ -102,10 +103,7 @@ export function useJobs() {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${job.edge_function_name}`,
         {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json'
-          },
+          headers: await authenticatedEdgeHeaders(),
           body: JSON.stringify({})
         }
       );

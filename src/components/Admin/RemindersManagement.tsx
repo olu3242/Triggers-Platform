@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Bell, Clock, CheckCircle, X } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
+import { Bell, CheckCircle } from 'lucide-react';
 
 interface Reminder {
   id: string;
@@ -42,10 +43,7 @@ export function RemindersManagement() {
     const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/resolve-reminder`;
     await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({ reminder_id: id, status: 'resolved' }),
     });
     fetchReminders();

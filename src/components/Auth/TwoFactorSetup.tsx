@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Shield, Copy, CheckCircle, Download } from 'lucide-react';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -167,7 +167,7 @@ export function TwoFactorSetup({ onClose }: TwoFactorSetupProps) {
             )}
 
             <div className="bg-white p-6 rounded-lg mb-6 flex justify-center">
-              {qrCodeUrl && <QRCode value={qrCodeUrl} size={200} />}
+              {qrCodeUrl && <QRCodeSVG value={qrCodeUrl} size={200} />}
             </div>
 
             <div className="bg-steel bg-opacity-30 p-4 mb-6">

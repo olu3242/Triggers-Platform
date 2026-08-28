@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Zap, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { HeroSection } from './HeroSection';
 import { PhilosophySection } from './PhilosophySection';
 import { HowItWorksSection } from './HowItWorksSection';

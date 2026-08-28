@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 
 interface SquadCriteria {
   id: string;
@@ -192,10 +193,7 @@ export function useSquadCriteria(triggerId: string | null) {
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/refresh-squad-matches`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           trigger_id: triggerId,
           triggered_by: userId,
@@ -219,10 +217,7 @@ export function useSquadCriteria(triggerId: string | null) {
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-squad-invites`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           trigger_id: triggerId,
           invited_by: userId,

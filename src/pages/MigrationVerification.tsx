@@ -215,7 +215,7 @@ export default function MigrationVerification() {
       let allTablesExist = true;
 
       for (const tableName of migration.expectedTables) {
-        const { data, error } = await supabase
+        const { error } = await supabase
           .from(tableName)
           .select('*')
           .limit(0);
@@ -237,15 +237,24 @@ export default function MigrationVerification() {
 
   const loadTableDetails = async (tableName: string) => {
     try {
-      const { data: columns, error: colError } = await supabase.rpc('get_table_columns', { table_name: tableName }).catch(() => ({ data: null, error: null }));
+      const { data: columns, error: colError } = await supabase.rpc('get_table_columns', { table_name: tableName });
 
       const { count, error: countError } = await supabase
         .from(tableName)
         .select('*', { count: 'exact', head: true });
 
-      const { data: rlsData } = await supabase.rpc('check_rls_enabled', { table_name: tableName }).catch(() => ({ data: false }));
+      const { data: rlsData, error: rlsError } = await supabase.rpc('check_rls_enabled', { table_name: tableName });
 
-      const { data: policies } = await supabase.rpc('get_table_policies', { table_name: tableName }).catch(() => ({ data: [] }));
+      const { data: policies, error: policiesError } = await supabase.rpc('get_table_policies', { table_name: tableName });
+
+      if (colError || countError || rlsError || policiesError) {
+        console.warn(`Some verification details for ${tableName} were unavailable`, {
+          colError,
+          countError,
+          rlsError,
+          policiesError,
+        });
+      }
 
       setTableDetails(prev => new Map(prev).set(tableName, {
         name: tableName,

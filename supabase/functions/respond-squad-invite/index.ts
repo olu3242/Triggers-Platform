@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { authenticateRequest, FunctionAuthError } from '../_shared/auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,11 +15,13 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { invite_id, response, user_id, message } = await req.json();
+    const { user, service: supabase } = await authenticateRequest(req);
+    const userId = user!.id;
+    const { invite_id, response, message } = await req.json();
 
-    if (!invite_id || !response || !user_id) {
+    if (!invite_id || !response) {
       return new Response(
-        JSON.stringify({ ok: false, error: 'invite_id, response, and user_id are required' }),
+        JSON.stringify({ ok: false, error: 'invite_id and response are required' }),
         {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -37,15 +39,11 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
     const { data: invite, error: inviteError } = await supabase
       .from('squad_invites')
       .select('*')
       .eq('id', invite_id)
-      .eq('user_id', user_id)
+      .eq('user_id', userId)
       .single();
 
     if (inviteError || !invite) {
@@ -86,7 +84,7 @@ Deno.serve(async (req: Request) => {
     const { data: respondingUser } = await supabase
       .from('users')
       .select('name, email')
-      .eq('id', user_id)
+      .eq('id', userId)
       .single();
 
     if (response === 'accepted') {
@@ -126,17 +124,17 @@ Deno.serve(async (req: Request) => {
         },
       ]);
 
-      const onboardingResponse = await fetch(`${supabaseUrl}/functions/v1/create-squad-onboarding`, {
+      const onboardingResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/create-squad-onboarding`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${supabaseKey}`,
+          Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
         },
         body: JSON.stringify({
           trigger_id: invite.trigger_id,
           user_id: invite.user_id,
           role_name: invite.role_name || 'Builder',
-          triggered_by: user_id,
+          triggered_by: userId,
         }),
       });
 
@@ -144,15 +142,15 @@ Deno.serve(async (req: Request) => {
         console.error('Failed to create squad onboarding');
       }
 
-      const auditResponse = await fetch(`${supabaseUrl}/functions/v1/audit-squad-completeness`, {
+      const auditResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/audit-squad-completeness`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${supabaseKey}`,
+          Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
         },
         body: JSON.stringify({
           trigger_id: invite.trigger_id,
-          triggered_by: user_id,
+          triggered_by: userId,
         }),
       });
 
@@ -192,7 +190,7 @@ Deno.serve(async (req: Request) => {
         records_affected: 1,
         result_message: `Squad invite ${response}.`,
         completed_at: new Date().toISOString(),
-        triggered_by: user_id,
+        triggered_by: userId,
       },
     ]);
 
@@ -212,7 +210,7 @@ Deno.serve(async (req: Request) => {
         error: error instanceof Error ? error.message : 'Unknown error',
       }),
       {
-        status: 500,
+        status: error instanceof FunctionAuthError ? error.status : 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

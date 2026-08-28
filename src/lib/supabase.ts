@@ -1,13 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
+import { publicEnv } from './env';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
-}
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -58,37 +52,61 @@ export type Database = {
           id: string;
           title: string;
           description: string;
-          category: string | null;
+          category: string;
           submitted_by: string | null;
           votes: number;
           impact_score: number;
           impact_summary: string | null;
           status: string;
           created_at: string;
+          upward_triggers: number;
+          try_again_triggers: number;
+          momentum_score: number;
+          refinement_status: string;
+          last_refined_at: string | null;
+          problem_statement: string | null;
+          solution_approach: string | null;
+          expected_outcomes: string | null;
         };
         Insert: {
           id?: string;
           title: string;
           description: string;
-          category?: string | null;
+          category: string;
           submitted_by?: string | null;
           votes?: number;
           impact_score?: number;
           impact_summary?: string | null;
           status?: string;
           created_at?: string;
+          upward_triggers?: number;
+          try_again_triggers?: number;
+          momentum_score?: number;
+          refinement_status?: string;
+          last_refined_at?: string | null;
+          problem_statement?: string | null;
+          solution_approach?: string | null;
+          expected_outcomes?: string | null;
         };
         Update: {
           id?: string;
           title?: string;
           description?: string;
-          category?: string | null;
+          category?: string;
           submitted_by?: string | null;
           votes?: number;
           impact_score?: number;
           impact_summary?: string | null;
           status?: string;
           created_at?: string;
+          upward_triggers?: number;
+          try_again_triggers?: number;
+          momentum_score?: number;
+          refinement_status?: string;
+          last_refined_at?: string | null;
+          problem_statement?: string | null;
+          solution_approach?: string | null;
+          expected_outcomes?: string | null;
         };
       };
       votes: {
@@ -383,6 +401,7 @@ export type Database = {
           execution_steps: string | null;
           lessons_learned: string | null;
           impact_summary: string | null;
+          category: string | null;
           created_at: string;
         };
         Insert: {
@@ -394,6 +413,7 @@ export type Database = {
           execution_steps?: string | null;
           lessons_learned?: string | null;
           impact_summary?: string | null;
+          category?: string | null;
           created_at?: string;
         };
         Update: {
@@ -405,6 +425,7 @@ export type Database = {
           execution_steps?: string | null;
           lessons_learned?: string | null;
           impact_summary?: string | null;
+          category?: string | null;
           created_at?: string;
         };
       };

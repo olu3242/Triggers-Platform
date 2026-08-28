@@ -9,7 +9,6 @@ interface ApprovalActionButtonsProps {
 
 export default function ApprovalActionButtons({
   approvalRequestId,
-  approvalType,
   onApprove,
 }: ApprovalActionButtonsProps) {
   const [loading, setLoading] = useState<'approve' | 'reject' | null>(null);

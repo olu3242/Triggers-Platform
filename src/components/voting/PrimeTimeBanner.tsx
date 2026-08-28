@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Clock, Users, Building2, Eye } from 'lucide-react';
+import { Users, Building2, Eye } from 'lucide-react';
 import { usePrimeTime } from '../../hooks/usePrimeTime';
 
 interface PrimeTimeBannerProps {

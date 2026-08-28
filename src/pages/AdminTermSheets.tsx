@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 import { TermSheetSummaryCard } from '../components/sponsorship/TermSheetSummaryCard';
 import { TermTemplateCard } from '../components/sponsorship/TermTemplateCard';
 import { FileText, Plus, X } from 'lucide-react';
@@ -52,10 +53,7 @@ export function AdminTermSheets() {
 
     const response = await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({
         commitment_id: selectedCommitment,
         template_key: selectedTemplate,

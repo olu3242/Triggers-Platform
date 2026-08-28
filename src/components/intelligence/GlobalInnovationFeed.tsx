@@ -1,152 +1,139 @@
-import { useState, useEffect } from 'react';
-import { Flame, Sparkles, TrendingUp } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { TriggerIndicator } from '../voting/TriggerIndicator';
-import { ConvictionMeter } from '../voting/ConvictionMeter';
+import { useCallback, useEffect, useState } from 'react';
+import { Flame, TrendingUp } from 'lucide-react';
+import { supabase, type Database } from '../../lib/supabase';
+import { VoteButtons } from '../shared/VoteButtons';
+import { MomentumBadge } from '../shared/MomentumBadge';
+import { IdeaDetailsModal } from '../Dashboard/IdeaDetailsModal';
 
-export function GlobalInnovationFeed() {
-  const [ideas, setIdeas] = useState<any[]>([]);
-  const [filter, setFilter] = useState<'all' | 'trending' | 'triggered'>('all');
+type Idea = Database['public']['Tables']['ideas']['Row'];
+export type CommunityFilter = 'all' | 'trending' | 'triggered';
+export type CommunityIdeaLoader = (filter: CommunityFilter) => Promise<Idea[]>;
+
+export async function loadCommunityIdeas(filter: CommunityFilter): Promise<Idea[]> {
+  let query = supabase
+    .from('ideas')
+    .select('*')
+    .in('status', ['submitted', 'triggered', 'active_trigger']);
+
+  if (filter === 'triggered') {
+    query = query.in('status', ['triggered', 'active_trigger']);
+  } else if (filter === 'trending') {
+    query = query.gte('momentum_score', 10);
+  }
+
+  const { data, error } = await query
+    .order('momentum_score', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return data || [];
+}
+
+interface GlobalInnovationFeedProps {
+  loadIdeas?: CommunityIdeaLoader;
+}
+
+export function GlobalInnovationFeed({ loadIdeas = loadCommunityIdeas }: GlobalInnovationFeedProps) {
+  const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [filter, setFilter] = useState<CommunityFilter>('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedIdea, setSelectedIdea] = useState<Idea | null>(null);
 
-  useEffect(() => {
-    fetchIdeas();
-  }, [filter]);
-
-  const fetchIdeas = async () => {
+  const fetchIdeas = useCallback(async () => {
     setLoading(true);
+    setError(null);
+
     try {
-      let query = supabase
-        .from('ideas')
-        .select(`
-          *,
-          sector:innovation_sectors(name, icon),
-          conviction:idea_conviction(conviction_score, is_double_triggered)
-        `);
-
-      if (filter === 'triggered') {
-        query = query.eq('is_double_triggered', true);
-      } else if (filter === 'trending') {
-        query = query
-          .gte('conviction_score', 1000)
-          .eq('is_double_triggered', false);
-      }
-
-      query = query.order('conviction_score', { ascending: false }).limit(20);
-
-      const { data, error } = await query;
-      if (error) throw error;
-      setIdeas(data || []);
-    } catch (error) {
-      console.error('Error fetching ideas:', error);
+      setIdeas(await loadIdeas(filter));
+    } catch (queryError) {
+      const message = queryError instanceof Error
+        ? queryError.message
+        : typeof queryError === 'object' && queryError && 'message' in queryError
+          ? String(queryError.message)
+          : 'The data service returned an unexpected error.';
+      console.error('Community ideas query failed', { filter, error: queryError });
+      setError(message);
+      setIdeas([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter, loadIdeas]);
+
+  useEffect(() => {
+    void fetchIdeas();
+  }, [fetchIdeas]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-100">
-          Global Innovation Feed
-        </h2>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              filter === 'all'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            All Ideas
-          </button>
-          <button
-            onClick={() => setFilter('trending')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
-              filter === 'trending'
-                ? 'bg-orange-600 text-white'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <TrendingUp className="w-4 h-4" />
-            Trending
-          </button>
-          <button
-            onClick={() => setFilter('triggered')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
-              filter === 'triggered'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Flame className="w-4 h-4" />
-            Double Trigger
-          </button>
+    <section className="space-y-6" aria-labelledby="community-ideas-title">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 id="community-ideas-title" className="text-3xl font-barlow-condensed font-bold text-bone uppercase tracking-wide">
+            Community Ideas
+          </h1>
+          <p className="text-mist mt-1">Discover and validate ideas submitted by other builders.</p>
+        </div>
+        <div className="flex gap-2" aria-label="Idea filters">
+          {(['all', 'trending', 'triggered'] as const).map((value) => (
+            <button
+              key={value}
+              onClick={() => setFilter(value)}
+              className={`px-4 py-2 text-sm font-medium capitalize ${
+                filter === value ? 'bg-fire text-ink' : 'bg-steel text-mist hover:text-bone'
+              }`}
+            >
+              {value === 'trending' && <TrendingUp className="inline h-4 w-4 mr-1" />}
+              {value === 'triggered' && <Flame className="inline h-4 w-4 mr-1" />}
+              {value}
+            </button>
+          ))}
         </div>
       </div>
 
       {loading ? (
-        <div className="grid gap-4">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="bg-slate-800 rounded-xl p-6 animate-pulse">
-              <div className="h-6 bg-slate-700 rounded w-2/3 mb-4"></div>
-              <div className="h-4 bg-slate-700 rounded w-full mb-2"></div>
-              <div className="h-4 bg-slate-700 rounded w-3/4"></div>
-            </div>
-          ))}
+        <p className="text-mist">Loading community ideas…</p>
+      ) : error ? (
+        <div role="alert" className="border border-fire bg-fire/10 p-4 text-ember">
+          <p>Community ideas could not be loaded. {error}</p>
+          <button type="button" onClick={() => void fetchIdeas()} className="mt-3 border border-fire px-3 py-2 text-sm font-bold uppercase">
+            Retry
+          </button>
         </div>
+      ) : ideas.length === 0 ? (
+        <p className="border border-steel bg-charcoal p-8 text-center text-mist">No ideas match this filter yet.</p>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {ideas.map((idea) => (
-            <div
-              key={idea.id}
-              className="bg-slate-800 rounded-xl p-6 border border-slate-700 hover:border-indigo-500
-                       transition-all hover:shadow-lg hover:shadow-indigo-500/10"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <TriggerIndicator
-                      isTriggered={idea.is_double_triggered}
-                      size="sm"
-                      showLabel={false}
-                    />
-                    <h3 className="text-lg font-semibold text-slate-100">
-                      {idea.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-slate-400 line-clamp-2 mb-3">
-                    {idea.description}
-                  </p>
-                  <div className="flex items-center gap-3 text-xs text-slate-500">
-                    {idea.sector && (
-                      <span className="flex items-center gap-1">
-                        <span>{idea.sector.icon}</span>
-                        <span>{idea.sector.name}</span>
-                      </span>
-                    )}
-                    {idea.is_double_triggered && (
-                      <span className="flex items-center gap-1 text-indigo-400">
-                        <Sparkles className="w-3 h-3" />
-                        Prime Time
-                      </span>
-                    )}
-                  </div>
+            <article key={idea.id} className="border border-steel bg-charcoal p-6">
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-fire">{idea.category || 'idea'}</p>
+                  <h2 className="text-xl font-barlow-condensed font-bold text-bone">{idea.title}</h2>
                 </div>
+                <MomentumBadge
+                  upward={idea.upward_triggers || 0}
+                  tryAgain={idea.try_again_triggers || 0}
+                  momentum={idea.momentum_score || 0}
+                  size="sm"
+                  showDetails={false}
+                />
               </div>
-
-              <ConvictionMeter ideaId={idea.id} showDetails={true} />
-            </div>
+              <p className="mb-4 text-sm text-mist">{idea.description}</p>
+              {idea.impact_summary && <p className="mb-4 text-sm text-dim">AI impact: {idea.impact_summary}</p>}
+              <VoteButtons ideaId={idea.id} onVoteSuccess={fetchIdeas} />
+              <button
+                type="button"
+                onClick={() => setSelectedIdea(idea)}
+                className="mt-4 border border-steel px-4 py-2 text-sm font-bold uppercase text-mist hover:text-bone"
+              >
+                Voting details
+              </button>
+            </article>
           ))}
-
-          {ideas.length === 0 && (
-            <div className="text-center py-12 text-slate-500">
-              No ideas found for this filter
-            </div>
-          )}
         </div>
       )}
-    </div>
+      {selectedIdea && <IdeaDetailsModal idea={selectedIdea} onClose={() => setSelectedIdea(null)} />}
+    </section>
   );
 }

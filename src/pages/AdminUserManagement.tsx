@@ -33,7 +33,7 @@ export default function AdminUserManagement() {
 }
 
 function AdminUserManagementContent() {
-  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
   const [adminActivity, setAdminActivity] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);

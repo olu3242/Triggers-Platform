@@ -1,4 +1,3 @@
-import { Zap } from 'lucide-react';
 
 interface HeroSectionProps {
   onGetStarted: () => void;

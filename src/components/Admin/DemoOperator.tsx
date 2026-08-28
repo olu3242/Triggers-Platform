@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 import { Play, CheckCircle, Clock, Users, Zap } from 'lucide-react';
 
 interface DemoScenario {
@@ -54,10 +55,7 @@ export function DemoOperator() {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({}),
       });
 
@@ -81,10 +79,7 @@ export function DemoOperator() {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({ scenario_key: scenarioKey, run_type: 'live' }),
       });
 

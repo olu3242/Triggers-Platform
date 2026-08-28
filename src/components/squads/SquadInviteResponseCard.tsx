@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle, XCircle, Mail, Clock } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface SquadInviteResponseCardProps {
   invite: {
@@ -38,10 +39,7 @@ export default function SquadInviteResponseCard({
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/respond-squad-invite`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          },
+          headers: await authenticatedEdgeHeaders(),
           body: JSON.stringify({
             invite_id: invite.id,
             response,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Github, Check } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface ConnectedAccount {
   id: string;
@@ -30,10 +31,7 @@ export function ConnectCodeProviderCard({ account, onConnected }: Props) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           external_account_id: username,
           external_username: username,
