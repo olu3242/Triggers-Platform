@@ -1,0 +1,598 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables');
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.localStorage,
+    storageKey: 'triggers-auth',
+    flowType: 'pkce'
+  }
+});
+
+export type Database = {
+  public: {
+    Tables: {
+      users: {
+        Row: {
+          id: string;
+          email: string | null;
+          name: string | null;
+          skills: string[];
+          reputation: number;
+          role: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          email?: string | null;
+          name?: string | null;
+          skills?: string[];
+          reputation?: number;
+          role?: string;
+          status?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string | null;
+          name?: string | null;
+          skills?: string[];
+          reputation?: number;
+          role?: string;
+          status?: string;
+          created_at?: string;
+        };
+      };
+      ideas: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          category: string | null;
+          submitted_by: string | null;
+          votes: number;
+          impact_score: number;
+          impact_summary: string | null;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          category?: string | null;
+          submitted_by?: string | null;
+          votes?: number;
+          impact_score?: number;
+          impact_summary?: string | null;
+          status?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          category?: string | null;
+          submitted_by?: string | null;
+          votes?: number;
+          impact_score?: number;
+          impact_summary?: string | null;
+          status?: string;
+          created_at?: string;
+        };
+      };
+      votes: {
+        Row: {
+          id: string;
+          idea_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          idea_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          idea_id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+      };
+      innovation_triggers: {
+        Row: {
+          id: string;
+          idea_id: string | null;
+          title: string;
+          description: string | null;
+          stage: string;
+          funding_goal: number;
+          funding_raised: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          idea_id?: string | null;
+          title: string;
+          description?: string | null;
+          stage?: string;
+          funding_goal?: number;
+          funding_raised?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          idea_id?: string | null;
+          title?: string;
+          description?: string | null;
+          stage?: string;
+          funding_goal?: number;
+          funding_raised?: number;
+          created_at?: string;
+        };
+      };
+      squads: {
+        Row: {
+          id: string;
+          trigger_id: string;
+          user_id: string;
+          role: string | null;
+          joined_at: string;
+        };
+        Insert: {
+          id?: string;
+          trigger_id: string;
+          user_id: string;
+          role?: string | null;
+          joined_at?: string;
+        };
+        Update: {
+          id?: string;
+          trigger_id?: string;
+          user_id?: string;
+          role?: string | null;
+          joined_at?: string;
+        };
+      };
+      discussions: {
+        Row: {
+          id: string;
+          trigger_id: string;
+          user_id: string | null;
+          message: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          trigger_id: string;
+          user_id?: string | null;
+          message: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          trigger_id?: string;
+          user_id?: string | null;
+          message?: string;
+          created_at?: string;
+        };
+      };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          message: string;
+          read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          message: string;
+          read?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          message?: string;
+          read?: boolean;
+          created_at?: string;
+        };
+      };
+      leaderboard: {
+        Row: {
+          id: string;
+          user_id: string;
+          reputation: number;
+          rank: number | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reputation?: number;
+          rank?: number | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          reputation?: number;
+          rank?: number | null;
+        };
+      };
+      activity_feed: {
+        Row: {
+          id: string;
+          type: string;
+          entity_id: string | null;
+          message: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          type: string;
+          entity_id?: string | null;
+          message: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          type?: string;
+          entity_id?: string | null;
+          message?: string;
+          created_at?: string;
+        };
+      };
+      tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          amount: number;
+          reason: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          amount?: number;
+          reason?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          amount?: number;
+          reason?: string | null;
+          created_at?: string;
+        };
+      };
+      referrals: {
+        Row: {
+          id: string;
+          referrer_id: string;
+          referred_user: string | null;
+          rewarded: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          referrer_id: string;
+          referred_user?: string | null;
+          rewarded?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          referrer_id?: string;
+          referred_user?: string | null;
+          rewarded?: boolean;
+          created_at?: string;
+        };
+      };
+      invites: {
+        Row: {
+          id: string;
+          trigger_id: string;
+          sender_id: string;
+          recipient_email: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          trigger_id: string;
+          sender_id: string;
+          recipient_email: string;
+          status?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          trigger_id?: string;
+          sender_id?: string;
+          recipient_email?: string;
+          status?: string;
+          created_at?: string;
+        };
+      };
+      universities: {
+        Row: {
+          id: string;
+          name: string;
+          country: string | null;
+          city: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          country?: string | null;
+          city?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          country?: string | null;
+          city?: string | null;
+          created_at?: string;
+        };
+      };
+      university_chapters: {
+        Row: {
+          id: string;
+          university_id: string;
+          leader_id: string | null;
+          members: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          university_id: string;
+          leader_id?: string | null;
+          members?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          university_id?: string;
+          leader_id?: string | null;
+          members?: number;
+          created_at?: string;
+        };
+      };
+      knowledge_entries: {
+        Row: {
+          id: string;
+          trigger_id: string | null;
+          title: string;
+          problem: string | null;
+          solution: string | null;
+          execution_steps: string | null;
+          lessons_learned: string | null;
+          impact_summary: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          trigger_id?: string | null;
+          title: string;
+          problem?: string | null;
+          solution?: string | null;
+          execution_steps?: string | null;
+          lessons_learned?: string | null;
+          impact_summary?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          trigger_id?: string | null;
+          title?: string;
+          problem?: string | null;
+          solution?: string | null;
+          execution_steps?: string | null;
+          lessons_learned?: string | null;
+          impact_summary?: string | null;
+          created_at?: string;
+        };
+      };
+      playbooks: {
+        Row: {
+          id: string;
+          title: string;
+          description: string | null;
+          steps: any;
+          category: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string | null;
+          steps?: any;
+          category?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string | null;
+          steps?: any;
+          category?: string | null;
+          created_at?: string;
+        };
+      };
+      graph_edges: {
+        Row: {
+          id: string;
+          source_id: string;
+          target_id: string;
+          relation: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source_id: string;
+          target_id: string;
+          relation: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          source_id?: string;
+          target_id?: string;
+          relation?: string;
+          created_at?: string;
+        };
+      };
+      workflows: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          description: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          description?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          description?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      triggers: {
+        Row: {
+          id: string;
+          workflow_id: string;
+          trigger_type: string;
+          config: Record<string, any>;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workflow_id: string;
+          trigger_type: string;
+          config?: Record<string, any>;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workflow_id?: string;
+          trigger_type?: string;
+          config?: Record<string, any>;
+          created_at?: string;
+        };
+      };
+      actions: {
+        Row: {
+          id: string;
+          workflow_id: string;
+          action_type: string;
+          config: Record<string, any>;
+          order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workflow_id: string;
+          action_type: string;
+          config?: Record<string, any>;
+          order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          workflow_id?: string;
+          action_type?: string;
+          config?: Record<string, any>;
+          order?: number;
+          created_at?: string;
+        };
+      };
+      executions: {
+        Row: {
+          id: string;
+          workflow_id: string;
+          trigger_id: string | null;
+          status: string;
+          started_at: string;
+          completed_at: string | null;
+          error_message: string | null;
+        };
+        Insert: {
+          id?: string;
+          workflow_id: string;
+          trigger_id?: string | null;
+          status?: string;
+          started_at?: string;
+          completed_at?: string | null;
+          error_message?: string | null;
+        };
+        Update: {
+          id?: string;
+          workflow_id?: string;
+          trigger_id?: string | null;
+          status?: string;
+          started_at?: string;
+          completed_at?: string | null;
+          error_message?: string | null;
+        };
+      };
+      execution_logs: {
+        Row: {
+          id: string;
+          execution_id: string;
+          action_id: string | null;
+          log_level: string;
+          message: string;
+          metadata: Record<string, any>;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          execution_id: string;
+          action_id?: string | null;
+          log_level?: string;
+          message: string;
+          metadata?: Record<string, any>;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          execution_id?: string;
+          action_id?: string | null;
+          log_level?: string;
+          message?: string;
+          metadata?: Record<string, any>;
+          created_at?: string;
+        };
+      };
+    };
+  };
+};
