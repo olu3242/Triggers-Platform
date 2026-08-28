@@ -25,3 +25,25 @@ test('unauthenticated hosted admin route is denied at the UI boundary', async ({
   await expect(page.getByText('User Management', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
 });
+
+test('authenticated Trigger submission persists after reload', async ({ page }) => {
+  const title = `Hosted persistence Trigger ${Date.now()}`;
+  await page.goto('/login');
+  await page.getByLabel(/email/i).fill(userAEmail!);
+  await page.getByLabel(/password/i).fill(userAPassword!);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page.getByText('My Ideas', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'New Idea', exact: true }).click();
+  await page.getByLabel('Trigger Title', { exact: true }).fill(title);
+  await page.getByLabel('Trigger Type', { exact: true }).selectOption('civic');
+  await page.getByLabel('Description', { exact: true }).fill(
+    'Create safer pedestrian crossings around schools and transit stops.',
+  );
+  await page.getByRole('button', { name: 'Submit Trigger', exact: true }).click();
+  await expect(page.getByText('Trigger submitted successfully.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+});

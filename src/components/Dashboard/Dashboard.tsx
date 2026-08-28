@@ -227,7 +227,6 @@ export function Dashboard() {
         <CreateIdeaModal
           onClose={() => setShowCreateModal(false)}
           onCreated={() => {
-            setShowCreateModal(false);
             loadIdeas();
           }}
         />

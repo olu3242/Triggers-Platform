@@ -52,7 +52,7 @@ export type Database = {
           id: string;
           title: string;
           description: string;
-          category: string | null;
+          category: string;
           submitted_by: string | null;
           votes: number;
           impact_score: number;
@@ -72,7 +72,7 @@ export type Database = {
           id?: string;
           title: string;
           description: string;
-          category?: string | null;
+          category: string;
           submitted_by?: string | null;
           votes?: number;
           impact_score?: number;
@@ -92,7 +92,7 @@ export type Database = {
           id?: string;
           title?: string;
           description?: string;
-          category?: string | null;
+          category?: string;
           submitted_by?: string | null;
           votes?: number;
           impact_score?: number;

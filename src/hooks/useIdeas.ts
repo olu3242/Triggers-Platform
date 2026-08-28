@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/supabase';
-import { invokeEdgeFunction } from '../lib/edgeFunctions';
+import { submitIdea as submitPersistedIdea } from '../services/ideaSubmission';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -53,47 +53,8 @@ export function useIdeas() {
   }
 
   async function submitIdea(title: string, description: string, category: string) {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      throw new Error('You must be logged in to submit an idea');
-    }
-
-    const { data, error: submitError } = await supabase
-      .from('ideas')
-      .insert([
-        {
-          title,
-          description,
-          category,
-          submitted_by: user.id,
-        },
-      ])
-      .select()
-      .single();
-
-    if (submitError) throw submitError;
-
-    await invokeEdgeFunction<{ impact_score: number; impact_summary: string }>('score-idea', {
-      body: {
-        title,
-        description,
-        category,
-      },
-    }).then(async (scoreData) => {
-      if (data) {
-        await supabase
-          .from('ideas')
-          .update({
-            impact_score: scoreData.impact_score,
-            impact_summary: scoreData.impact_summary,
-          })
-          .eq('id', data.id);
-      }
-    }).catch((scoreError) => {
-      console.error('Idea saved, but AI scoring is unavailable:', scoreError);
-    });
-
+    const data = await submitPersistedIdea({ title, description, triggerType: category });
+    await loadIdeas();
     return data;
   }
 

@@ -31,6 +31,7 @@ export default tseslint.config(
     files: [
       'src/lib/env.ts',
       'src/lib/edgeFunctions.ts',
+      'src/services/ideaSubmission.ts',
       'src/contexts/AuthContext.tsx',
       'src/components/legal/LegalAcceptanceModal.tsx',
       'src/components/Dashboard/CreateIdeaModal.tsx',
