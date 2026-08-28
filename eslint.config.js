@@ -19,6 +19,12 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // React Hooks 7 adds compiler-oriented rules that require a repository-wide
+      // refactor. Preserve the branch's established lint contract while retaining
+      // the Rules of Hooks and exhaustive-deps checks.
+      'react-hooks/immutability': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/set-state-in-effect': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': 'warn',
       'react-refresh/only-export-components': [
