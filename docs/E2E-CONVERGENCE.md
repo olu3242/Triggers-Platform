@@ -12,7 +12,7 @@ Updated: 2026-08-27. This document records direct evidence from the `fix/e2e-con
 | `npm run build` | PASS | Initial sandbox spawn denial; production build then passed | TEST_ENVIRONMENT | No product fix |
 | `npm run test:run` | PASS | No baseline test stack | TEST_GAP | Vitest added; 3 tests pass |
 | `npm run test:e2e` | PASS | No baseline E2E stack | TEST_GAP | Playwright added; 9 local tests pass |
-| Hosted golden path | BLOCKED | No dedicated users; Supabase CLI session unauthorized | CREDENTIAL_GAP | Restore access and configure the `e2e` GitHub Environment |
+| Hosted golden path | BLOCKED | Preview is Ready but Vercel Deployment Protection requires team login; no dedicated users; Supabase CLI session unauthorized | HOSTED_GAP / CREDENTIAL_GAP | Provide a preview bypass or public test domain, restore Supabase access, and configure the `e2e` GitHub Environment |
 
 Repository baseline was `main` at `9ac53052ec8770d26bb945b980b31cddde0bda02`. The repository contains 63 forward migrations after this change and 60 deployable Edge Function directories (excluding `_shared`).
 
@@ -59,6 +59,8 @@ The CLI control-plane request returned `Unauthorized`; no hosted migration, secr
 
 ## Hosted E2E contract
 
+Preview deployment `dpl_9fiyaG3GH4nJYPqK3oYxskRmHT6q` is **Ready** at `https://triggers-platform-ckhtr908n-eduradiusllc.vercel.app`. All nine SPA routes return HTTP 200, but an unauthenticated browser receives Vercel's `Login – Vercel` protection page. The application UI and authenticated persistence path therefore remain unverified on this preview. Production was not deployed or changed.
+
 Create a non-production/dedicated test deployment and GitHub Environment named `e2e` with:
 
 ```text
@@ -74,7 +76,7 @@ Run the `Hosted E2E certification` workflow. Missing configuration fails the man
 
 - `CREDENTIAL_GAP`: Supabase CLI/API access is unauthorized; hosted migrations, RLS, RPCs, functions, secrets, and persisted records cannot be certified.
 - `TEST_GAP`: no dedicated USER_A/USER_B credentials or safe cleanup target exist, so signup, legal acceptance, idea persistence, cross-user vote, trigger transition, squad acceptance, and milestone persistence are not hosted-proven.
-- `HOSTED_GAP`: Vercel project and production public env values are configured, but deployment SHA/deep links/auth callback await a committed branch deployment.
+- `HOSTED_GAP`: preview deployment `dpl_9fiyaG3GH4nJYPqK3oYxskRmHT6q` is Ready and all tested paths return HTTP 200, but team-level Vercel Deployment Protection prevents unauthenticated browser certification. A bypass token or public test domain is required.
 - `CODE_GAP`: 157 legacy lint warnings remain outside the strict golden-path file set.
 - `SECURITY_GAP`: repository review hardened the golden path, but all 60 Edge Functions still require a full per-function authorization review against hosted configuration.
 - `CREDENTIAL_GAP`: Google OAuth, OpenAI, Resend, and provider configuration are not observable from this workspace.
