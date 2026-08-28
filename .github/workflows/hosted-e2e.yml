@@ -16,6 +16,15 @@ jobs:
       E2E_ALLOW_MUTATIONS: ${{ vars.E2E_ALLOW_MUTATIONS }}
       E2E_USER_A_EMAIL: ${{ secrets.E2E_USER_A_EMAIL }}
       E2E_USER_A_PASSWORD: ${{ secrets.E2E_USER_A_PASSWORD }}
+      E2E_USER_B_EMAIL: ${{ secrets.E2E_USER_B_EMAIL }}
+      E2E_USER_B_PASSWORD: ${{ secrets.E2E_USER_B_PASSWORD }}
+      E2E_USER_C_EMAIL: ${{ secrets.E2E_USER_C_EMAIL }}
+      E2E_USER_C_PASSWORD: ${{ secrets.E2E_USER_C_PASSWORD }}
+      E2E_USER_D_EMAIL: ${{ secrets.E2E_USER_D_EMAIL }}
+      E2E_USER_D_PASSWORD: ${{ secrets.E2E_USER_D_PASSWORD }}
+      E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +36,11 @@ jobs:
         run: |
           test -n "$E2E_BASE_URL" || { echo "SKIPPED_ENVIRONMENT is not accepted for manual certification"; exit 1; }
           test -n "$E2E_USER_A_EMAIL" && test -n "$E2E_USER_A_PASSWORD" || { echo "SKIPPED_CREDENTIAL is not accepted for manual certification"; exit 1; }
+          test -n "$E2E_USER_B_EMAIL" && test -n "$E2E_USER_B_PASSWORD" || { echo "USER_B credentials are required"; exit 1; }
+          test -n "$E2E_USER_C_EMAIL" && test -n "$E2E_USER_C_PASSWORD" || { echo "USER_C credentials are required"; exit 1; }
+          test -n "$E2E_USER_D_EMAIL" && test -n "$E2E_USER_D_PASSWORD" || { echo "USER_D credentials are required"; exit 1; }
+          test -n "$E2E_SUPABASE_URL" && test -n "$E2E_SUPABASE_ANON_KEY" || { echo "Supabase hosted E2E endpoint is required"; exit 1; }
+          test -n "$E2E_SUPABASE_SERVICE_ROLE_KEY" || { echo "Protected runtime evidence credential is required"; exit 1; }
           test "$E2E_ALLOW_MUTATIONS" = "true" || { echo "E2E_ALLOW_MUTATIONS must be true"; exit 1; }
       - run: npm ci
       - run: npx playwright install --with-deps chromium

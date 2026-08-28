@@ -31,3 +31,21 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-public-anon-placeholder
+
+  database-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+      - name: Apply all migrations to clean local Postgres
+        run: supabase start
+      - name: Lint database functions and schema
+        run: supabase db lint --local --level error
+      - name: Run Workflow OS pgTAP contract
+        run: supabase test db
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
