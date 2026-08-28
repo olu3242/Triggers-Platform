@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/supabase';
+import { invokeEdgeFunction } from '../lib/edgeFunctions';
 
 type KnowledgeEntry = Database['public']['Tables']['knowledge_entries']['Row'];
 type Playbook = Database['public']['Tables']['playbooks']['Row'];
 
-interface SearchResults {
+export interface SearchResults {
   knowledge: KnowledgeEntry[];
   playbooks: Playbook[];
   ai_suggestion?: string;
@@ -56,54 +57,27 @@ export function useKnowledge() {
     triggerTitle: string,
     triggerDescription: string
   ) {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    const response = await fetch(`${supabaseUrl}/functions/v1/extract-knowledge`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${supabaseAnonKey}`,
-      },
-      body: JSON.stringify({
+    const result = await invokeEdgeFunction<{ knowledge: KnowledgeEntry }>('extract-knowledge', {
+      body: {
         trigger_id: triggerId,
         trigger_title: triggerTitle,
         trigger_description: triggerDescription,
-      }),
+      },
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to extract knowledge');
-    }
-
-    const result = await response.json();
     loadKnowledge();
     return result.knowledge;
   }
 
   async function searchKnowledge(query: string, limit = 10): Promise<SearchResults> {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    const response = await fetch(`${supabaseUrl}/functions/v1/search-knowledge`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${supabaseAnonKey}`,
-      },
-      body: JSON.stringify({
+    const result = await invokeEdgeFunction<{
+      results: Pick<SearchResults, 'knowledge' | 'playbooks'>;
+      ai_suggestion?: string;
+    }>('search-knowledge', {
+      body: {
         query,
         limit,
-      }),
+      },
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to search knowledge');
-    }
-
-    const result = await response.json();
     return {
       knowledge: result.results.knowledge,
       playbooks: result.results.playbooks,

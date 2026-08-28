@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, X, Clock } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface OpportunityResponseButtonsProps {
   routingMatchId: string;
@@ -22,10 +23,7 @@ export default function OpportunityResponseButtons({
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/partner-respond-opportunity`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          },
+          headers: await authenticatedEdgeHeaders(),
           body: JSON.stringify({
             routing_match_id: routingMatchId,
             partner_response: partnerResponse,

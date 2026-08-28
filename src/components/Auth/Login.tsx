@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Mail, Lock, Shield, Clock, AlertTriangle } from 'lucide-react';
+import { Mail, Lock, Clock, AlertTriangle } from 'lucide-react';
 import { SimpleCaptcha } from './SimpleCaptcha';
 import { TwoFactorVerification } from './TwoFactorVerification';
 import { supabase } from '../../lib/supabase';

@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useGovernance } from '../../hooks/useGovernance';
-import { Vote, CheckCircle, XCircle, MinusCircle, Clock, Plus, X, MessageSquare } from 'lucide-react';
+import { Vote, CheckCircle, XCircle, MinusCircle, Clock, Plus, X } from 'lucide-react';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { format } from 'date-fns';
 
 export function GovernanceDashboard() {
   const { proposals, loading, createProposal, castVote, updateVote, getVoteCounts, hasVoted, getMyVote } = useGovernance();

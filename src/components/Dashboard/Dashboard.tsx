@@ -23,6 +23,7 @@ import { LoadingSpinner } from '../shared/LoadingSpinner';
 import CelebrationToast from '../shared/CelebrationToast';
 import { AdminDashboard } from '../Admin/AdminDashboard';
 import MyInvitesView from '../squads/MyInvitesView';
+import { GlobalInnovationFeed } from '../intelligence/GlobalInnovationFeed';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -126,6 +127,8 @@ export function Dashboard() {
         return <AdminDashboard onBackToDashboard={() => setCurrentView('dashboard')} />;
       case 'invites':
         return <MyInvitesView />;
+      case 'community':
+        return <GlobalInnovationFeed />;
       case 'knowledge':
         return <KnowledgeLibrary />;
       case 'network':
@@ -223,7 +226,7 @@ export function Dashboard() {
       {showCreateModal && (
         <CreateIdeaModal
           onClose={() => setShowCreateModal(false)}
-          onCreated={(ideaId) => {
+          onCreated={() => {
             setShowCreateModal(false);
             loadIdeas();
           }}

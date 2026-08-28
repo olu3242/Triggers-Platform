@@ -38,6 +38,7 @@ export function MomentumMilestone({ upward, momentum }: MomentumMilestoneProps) 
           {upward}
         </span>
         <span className="text-xs text-dim uppercase">upward</span>
+        <span className="text-xs text-dim">({momentum >= 0 ? '+' : ''}{momentum} net)</span>
       </div>
     </div>
   );

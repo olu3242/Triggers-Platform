@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useFunding } from '../../hooks/useFunding';
 import { DollarSign, TrendingUp, Target, Calendar, Award, X } from 'lucide-react';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
-import { format } from 'date-fns';
 
 export function FundingMarketplace() {
   const { fundingIdeas, myInvestments, loading, createInvestment, calculateProgress } = useFunding();

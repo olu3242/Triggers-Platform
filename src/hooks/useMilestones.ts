@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 
 interface Milestone {
   id: string;
@@ -51,10 +52,7 @@ export function useMilestones(triggerId: string | null) {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/handle-milestone-completion`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          },
+          headers: await authenticatedEdgeHeaders(),
           body: JSON.stringify({
             milestone_id: milestoneId,
             triggered_by: userId,

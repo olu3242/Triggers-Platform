@@ -1,5 +1,5 @@
 import { useAuth } from '../../contexts/AuthContext';
-import { Zap, LogOut, LayoutDashboard, Network, BookOpen, Users, Activity, MapPin, DollarSign, Vote, Shield, Mail, Crown } from 'lucide-react';
+import { LogOut, LayoutDashboard, Network, BookOpen, Users, Activity, MapPin, DollarSign, Vote, Shield, Mail, Crown, Globe2 } from 'lucide-react';
 import { LanguageSwitcher } from '../shared/LanguageSwitcher';
 
 interface NavbarProps {
@@ -12,6 +12,7 @@ export function Navbar({ currentView, onNavigate }: NavbarProps) {
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'community', label: 'Community', icon: Globe2 },
     { id: 'invites', label: 'My Invites', icon: Mail },
     { id: 'map', label: 'Global Map', icon: MapPin },
     { id: 'funding', label: 'Funding', icon: DollarSign },

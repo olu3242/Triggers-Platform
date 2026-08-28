@@ -22,7 +22,7 @@ export function SocialSharePanel({
   const [copied, setCopied] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
 
-  const generateShareText = (channel: string) => {
+  const generateShareText = () => {
     const baseUrl = window.location.origin;
     const ideaUrl = `${baseUrl}/ideas/${ideaId}`;
 
@@ -41,7 +41,7 @@ export function SocialSharePanel({
 
   const handleChannelSelect = async (channel: string) => {
     setSelectedChannel(channel);
-    const text = generateShareText(channel);
+    const text = generateShareText();
     setShareText(text);
 
     try {

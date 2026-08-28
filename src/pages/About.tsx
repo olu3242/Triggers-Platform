@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Zap, ChevronDown, Target, Shield, Globe, Users, Lightbulb, TrendingUp, Check, ArrowRight } from 'lucide-react';
+import { ChevronDown, Target, Shield, Globe, Users, Lightbulb, TrendingUp, Check, ArrowRight } from 'lucide-react';
 import { usePlatformMetrics } from '../hooks/usePlatformMetrics';
 import { MetricsCard } from '../components/About/MetricsCard';
 

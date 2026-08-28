@@ -13,13 +13,12 @@ interface PolicyAcceptance {
 }
 
 interface RequestBody {
-  user_id: string;
   policies: PolicyAcceptance[];
   acceptance_source?: string;
   acceptance_context?: string;
   ip_address?: string;
   user_agent?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 Deno.serve(async (req: Request) => {
@@ -31,8 +30,34 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const authorization = req.headers.get('Authorization');
+    if (!authorization?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ ok: false, error: 'Authentication required' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      throw new Error('Required Supabase function configuration is missing');
+    }
+
+    const token = authorization.slice('Bearer '.length);
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid or expired session' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const {
-      user_id,
       policies,
       acceptance_source,
       acceptance_context,
@@ -41,11 +66,11 @@ Deno.serve(async (req: Request) => {
       metadata,
     }: RequestBody = await req.json();
 
-    if (!user_id || !Array.isArray(policies) || policies.length === 0) {
+    if (!Array.isArray(policies) || policies.length === 0) {
       return new Response(
         JSON.stringify({
           ok: false,
-          error: 'user_id and policies[] are required'
+          error: 'policies[] is required'
         }),
         {
           status: 400,
@@ -55,12 +80,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+      supabaseUrl,
+      serviceRoleKey
     );
 
     const rows = policies.map((p: PolicyAcceptance) => ({
-      user_id,
+      user_id: authData.user.id,
       policy_key: p.policy_key,
       policy_version: p.policy_version || 'v1.0',
       accepted: true,

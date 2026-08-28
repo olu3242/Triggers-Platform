@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Plus, Folder, Lock, Globe, ExternalLink } from 'lucide-react';
+import { Plus, Folder, Lock, Globe } from 'lucide-react';
 import { LaunchIdeButton } from './LaunchIdeButton';
 import { ProjectProtectionCard } from './ProjectProtectionCard';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface ConnectedProject {
   id: string;
@@ -33,10 +34,7 @@ export function ProjectPickerTable({ projects, onProjectAdded }: Props) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
       });
 
       const result = await response.json();
@@ -60,10 +58,7 @@ export function ProjectPickerTable({ projects, onProjectAdded }: Props) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           repo_owner: repo.owner,
           repo_name: repo.name,

@@ -6,6 +6,7 @@ import { logActivity } from '../../lib/activityLogger';
 import { useLegalConsent } from '../../hooks/useLegalConsent';
 import { LegalAcceptanceModal } from '../legal/LegalAcceptanceModal';
 import { TriggerMeaningNotice } from '../legal/TriggerMeaningNotice';
+import { invokeEdgeFunction } from '../../lib/edgeFunctions';
 
 interface CreateIdeaModalProps {
   onClose: () => void;
@@ -58,6 +59,25 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
 
       if (error) throw error;
 
+      try {
+        const score = await invokeEdgeFunction<{ impact_score: number; impact_summary: string }>('score-idea', {
+          body: { title, description, category: triggerType },
+        });
+
+        const { error: scoreUpdateError } = await supabase
+          .from('ideas')
+          .update({
+            impact_score: score.impact_score,
+            impact_summary: score.impact_summary,
+          })
+          .eq('id', data.id)
+          .eq('submitted_by', user.id);
+
+        if (scoreUpdateError) throw scoreUpdateError;
+      } catch (scoreError) {
+        console.warn('Idea was saved, but AI scoring is unavailable:', scoreError);
+      }
+
       await logActivity({
         type: 'idea_created',
         message: `Submitted new idea: "${title}"`,
@@ -67,8 +87,8 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
       });
 
       onCreated(data.id);
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit idea');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to submit idea');
     } finally {
       setLoading(false);
     }
@@ -170,10 +190,10 @@ export function CreateIdeaModal({ onClose, onCreated }: CreateIdeaModalProps) {
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || consentLoading}
               className="flex-1 px-4 py-3 bg-fire text-ink hover:bg-ember disabled:opacity-50 disabled:cursor-not-allowed transition-all font-barlow-condensed font-bold uppercase tracking-wider"
             >
-              {loading ? 'Submitting...' : 'Submit Idea'}
+              {loading ? 'Submitting...' : consentLoading ? 'Checking policies...' : 'Submit Idea'}
             </button>
           </div>
         </form>

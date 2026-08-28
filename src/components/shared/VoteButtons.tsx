@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TrendingUp, RotateCcw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -13,12 +13,36 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
   const { user } = useAuth();
   const [voting, setVoting] = useState(false);
   const [userVote, setUserVote] = useState<'upward' | 'try_again' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || (!ideaId && !triggerId)) return;
+
+    const loadExistingVote = async () => {
+      let query = supabase
+        .from('trigger_votes')
+        .select('vote_type')
+        .eq('user_id', user.id);
+
+      query = ideaId ? query.eq('idea_id', ideaId) : query.eq('trigger_id', triggerId);
+      const { data, error: queryError } = await query.maybeSingle();
+
+      if (queryError) {
+        setError(queryError.message);
+      } else {
+        setUserVote(data?.vote_type === 'upward' || data?.vote_type === 'try_again' ? data.vote_type : null);
+      }
+    };
+
+    void loadExistingVote();
+  }, [ideaId, triggerId, user]);
 
   const handleVote = async (voteType: 'upward' | 'try_again') => {
     if (!user || voting) return;
 
     try {
       setVoting(true);
+      setError(null);
 
       const { error } = await supabase.from('trigger_votes').insert({
         user_id: user.id,
@@ -33,13 +57,15 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
       onVoteSuccess?.();
     } catch (error) {
       console.error('Error voting:', error);
+      setError(error instanceof Error ? error.message : 'Unable to save your vote');
     } finally {
       setVoting(false);
     }
   };
 
   return (
-    <div className="flex items-center space-x-3">
+    <div>
+      <div className="flex items-center space-x-3">
       <button
         onClick={() => handleVote('upward')}
         disabled={voting || userVote !== null}
@@ -64,6 +90,8 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
         <RotateCcw className="h-4 w-4" />
         <span>Try Again Trigger</span>
       </button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-ember">{error}</p>}
     </div>
   );
 }

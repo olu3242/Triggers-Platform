@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { Database } from '../lib/supabase';
-
-type GraphEdge = Database['public']['Tables']['graph_edges']['Row'];
 
 interface GraphNode {
   id: string;

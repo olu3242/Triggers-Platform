@@ -1,6 +1,21 @@
 import { useState } from 'react';
 import { Code, Key, ArrowLeft, Copy, Check } from 'lucide-react';
 
+interface EndpointItem {
+  name: string;
+  method: string;
+  endpoint: string;
+  description: string;
+  auth: string;
+  body?: Record<string, string>;
+  params?: Record<string, string>;
+}
+
+interface EndpointSection {
+  category: string;
+  items: EndpointItem[];
+}
+
 export function ApiDocumentation() {
   const [copiedEndpoint, setCopiedEndpoint] = useState<string | null>(null);
 
@@ -10,7 +25,7 @@ export function ApiDocumentation() {
     setTimeout(() => setCopiedEndpoint(null), 2000);
   };
 
-  const endpoints = [
+  const endpoints: EndpointSection[] = [
     {
       category: 'Ideas & Triggers',
       items: [

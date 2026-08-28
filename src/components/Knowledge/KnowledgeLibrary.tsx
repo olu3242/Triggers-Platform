@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useKnowledge } from '../../hooks/useKnowledge';
+import { useKnowledge, type SearchResults } from '../../hooks/useKnowledge';
 import { Search, BookOpen, Lightbulb } from 'lucide-react';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 
 export function KnowledgeLibrary() {
   const { knowledgeEntries, playbooks, loading, searchKnowledge } = useKnowledge();
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any>(null);
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
   const [searching, setSearching] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 

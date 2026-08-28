@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { authenticateRequest, FunctionAuthError, requireAdmin } from '../_shared/auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,7 +15,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const identity = await authenticateRequest(req, true);
+    if (!identity.internal) await requireAdmin(identity.service, identity.user);
     const { trigger_id, new_stage, triggered_by } = await req.json();
+    const triggeredBy = identity.user?.id || triggered_by;
 
     if (!trigger_id || !new_stage) {
       return new Response(
@@ -27,9 +30,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = identity.service;
 
     const { data: trigger } = await supabase
       .from('innovation_triggers')
@@ -156,7 +157,7 @@ Deno.serve(async (req: Request) => {
         records_affected: milestonesCreated,
         result_message: `Stage transition to ${new_stage} completed with ${milestonesCreated} milestones created.`,
         completed_at: new Date().toISOString(),
-        triggered_by,
+        triggered_by: triggeredBy,
       },
     ]);
 
@@ -177,7 +178,7 @@ Deno.serve(async (req: Request) => {
         error: error instanceof Error ? error.message : 'Unknown error',
       }),
       {
-        status: 500,
+        status: error instanceof FunctionAuthError ? error.status : 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );

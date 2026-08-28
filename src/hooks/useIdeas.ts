@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/supabase';
+import { invokeEdgeFunction } from '../lib/edgeFunctions';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -73,23 +74,13 @@ export function useIdeas() {
 
     if (submitError) throw submitError;
 
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    await fetch(`${supabaseUrl}/functions/v1/score-idea`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${supabaseAnonKey}`,
-      },
-      body: JSON.stringify({
+    await invokeEdgeFunction<{ impact_score: number; impact_summary: string }>('score-idea', {
+      body: {
         title,
         description,
         category,
-      }),
-    }).then(async (res) => {
-      const scoreData = await res.json();
-
+      },
+    }).then(async (scoreData) => {
       if (data) {
         await supabase
           .from('ideas')
@@ -99,8 +90,8 @@ export function useIdeas() {
           })
           .eq('id', data.id);
       }
-    }).catch((err) => {
-      console.error('Failed to score idea:', err);
+    }).catch((scoreError) => {
+      console.error('Idea saved, but AI scoring is unavailable:', scoreError);
     });
 
     return data;

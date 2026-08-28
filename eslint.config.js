@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist'] },
+  { ignores: ['dist', 'playwright-report', 'test-results', 'supabase/.temp'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -19,10 +19,37 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': 'warn',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
       ],
     },
-  }
+  },
+  {
+    files: [
+      'src/lib/env.ts',
+      'src/lib/edgeFunctions.ts',
+      'src/contexts/AuthContext.tsx',
+      'src/components/legal/LegalAcceptanceModal.tsx',
+      'src/components/Dashboard/CreateIdeaModal.tsx',
+      'src/components/intelligence/GlobalInnovationFeed.tsx',
+      'src/components/shared/VoteButtons.tsx',
+      'src/hooks/useIdeas.ts',
+      'supabase/functions/record-legal-acceptance/index.ts',
+      'supabase/functions/score-idea/index.ts',
+      'supabase/functions/_shared/auth.ts',
+      'supabase/functions/approve-sponsorship-commitment/index.ts',
+      'supabase/functions/approve-stage-transition/index.ts',
+      'supabase/functions/handle-milestone-completion/index.ts',
+      'supabase/functions/handle-stage-transition/index.ts',
+      'supabase/functions/respond-squad-invite/index.ts',
+      'supabase/functions/send-squad-invites/index.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': 'error',
+    },
+  },
 );

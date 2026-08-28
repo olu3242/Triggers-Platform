@@ -3,6 +3,7 @@ import { X, AlertTriangle } from 'lucide-react';
 import { PolicyChecklist } from './PolicyChecklist';
 import { TriggerMeaningNotice } from './TriggerMeaningNotice';
 import { supabase } from '../../lib/supabase';
+import { invokeEdgeFunction } from '../../lib/edgeFunctions';
 
 interface LegalAcceptanceModalProps {
   isOpen: boolean;
@@ -77,16 +78,8 @@ export function LegalAcceptanceModal({
 
       const authProvider = user.app_metadata?.provider || 'email';
 
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/record-legal-acceptance`;
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({
-          user_id: user.id,
+      const result = await invokeEdgeFunction<{ ok: boolean; error?: string }>('record-legal-acceptance', {
+        body: {
           policies: policies.map((p) => ({
             policy_key: p.key,
             policy_version: 'v1.0',
@@ -98,10 +91,8 @@ export function LegalAcceptanceModal({
             auth_provider: authProvider,
             user_agent: navigator.userAgent,
           },
-        }),
+        },
       });
-
-      const result = await response.json();
 
       if (!result.ok) {
         throw new Error(result.error || 'Failed to record acceptance');

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, AlertCircle } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface ConnectedProject {
   id: string;
@@ -31,10 +32,7 @@ export function WriteAccessRequestCard({ project, onRequested }: Props) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           project_id: project.id,
           justification,

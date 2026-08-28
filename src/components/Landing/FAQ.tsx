@@ -157,7 +157,12 @@ export function FAQ() {
 
   return (
     <div className="min-h-screen bg-ink">
-      <Navbar />
+      <Navbar
+        currentView="faq"
+        onNavigate={(view) => {
+          window.location.href = view === 'dashboard' ? '/' : `/${view}`;
+        }}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="text-center mb-16">
@@ -219,7 +224,7 @@ export function FAQ() {
                 </div>
 
                 <div className="divide-y divide-steel">
-                  {items.map((faq, index) => {
+                  {items.map((faq) => {
                     const globalIndex = faqs.indexOf(faq);
                     const isOpen = openItems.has(globalIndex);
 

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { invokeEdgeFunction } from '../lib/edgeFunctions';
 
 interface AuthContextType {
   user: User | null;
@@ -134,18 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (data.user) {
       try {
-        await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-signin-notification`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
-          },
-          body: JSON.stringify({
+        await invokeEdgeFunction('send-signin-notification', {
+          body: {
             userId: data.user.id,
             email: data.user.email,
             ipAddress: 'client',
             userAgent: navigator.userAgent
-          })
+          },
         });
       } catch (emailError) {
         console.error('[AUTH] Failed to send signin notification:', emailError);
@@ -169,24 +165,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log('[AUTH] Sign up successful');
 
     if (data.user) {
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      let publicUser: { id: string } | null = null;
+      let lastProfileError: Error | null = null;
 
-      let { data: publicUser, error: userCheckError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('id', data.user.id)
-        .maybeSingle();
+      if (data.session) {
+        for (let attempt = 0; attempt < 5 && !publicUser; attempt += 1) {
+          const { data: profile, error: profileError } = await supabase
+            .from('users')
+            .select('id')
+            .eq('id', data.user.id)
+            .maybeSingle();
 
-      if (userCheckError) {
-        console.error('Error checking user creation:', userCheckError);
+          publicUser = profile;
+          lastProfileError = profileError;
+
+          if (!publicUser && !profileError && attempt < 4) {
+            await new Promise(resolve => window.setTimeout(resolve, 150 * 2 ** attempt));
+          }
+        }
       }
 
-      if (!publicUser) {
+      if (lastProfileError) {
+        console.error('Error checking user creation:', lastProfileError);
+      }
+
+      if (data.session && !publicUser) {
         console.log('User not found in public.users, attempting manual sync');
         try {
-          const { data: syncResult, error: syncError } = await supabase.rpc('handle_new_auth_user_manual', {
-            auth_user_id: data.user.id
-          });
+          const { data: syncResult, error: syncError } = await supabase.rpc('ensure_current_user_profile');
 
           if (syncError) {
             console.error('Manual sync error:', syncError);
@@ -205,20 +211,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      try {
-        await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-signup-notification`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
-          },
-          body: JSON.stringify({
-            userId: data.user.id,
-            email: data.user.email
-          })
-        });
-      } catch (emailError) {
-        console.error('Failed to send signup notification:', emailError);
+      if (data.session) {
+        try {
+          await invokeEdgeFunction('send-signup-notification', {
+            body: {
+              userId: data.user.id,
+              email: data.user.email
+            },
+          });
+        } catch (emailError) {
+          console.error('Failed to send signup notification:', emailError);
+        }
       }
     }
   };

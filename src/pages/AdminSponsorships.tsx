@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { authenticatedEdgeHeaders } from '../lib/edgeFunctions';
 import { SponsorProfileCard } from '../components/sponsorship/SponsorProfileCard';
 import { SponsorshipProgramCard } from '../components/sponsorship/SponsorshipProgramCard';
 import { SponsorshipCommitmentCard } from '../components/sponsorship/SponsorshipCommitmentCard';
@@ -69,10 +70,7 @@ export function AdminSponsorships() {
 
     const response = await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({
         commitment_id: selectedCommitment.id,
         approve: true,
@@ -92,10 +90,7 @@ export function AdminSponsorships() {
 
     const response = await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({
         commitment_id: selectedCommitment.id,
         approve: false,
@@ -115,10 +110,7 @@ export function AdminSponsorships() {
 
     const response = await fetch(apiUrl, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers: await authenticatedEdgeHeaders(),
       body: JSON.stringify({
         commitment_id: selectedCommitment.id,
       }),

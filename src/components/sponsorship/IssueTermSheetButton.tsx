@@ -7,7 +7,7 @@ interface Props {
   onIssue: () => Promise<void>;
 }
 
-export function IssueTermSheetButton({ termSheetId, status, onIssue }: Props) {
+export function IssueTermSheetButton({ status, onIssue }: Props) {
   const [processing, setProcessing] = useState(false);
   const [issued, setIssued] = useState(status === 'issued');
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, Code2 } from 'lucide-react';
+import { authenticatedEdgeHeaders } from '../../lib/edgeFunctions';
 
 interface ConnectedProject {
   id: string;
@@ -26,10 +27,7 @@ export function LaunchIdeButton({ project }: Props) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: await authenticatedEdgeHeaders(),
         body: JSON.stringify({
           project_id: project.id,
           provider_key: 'vscode_web',
