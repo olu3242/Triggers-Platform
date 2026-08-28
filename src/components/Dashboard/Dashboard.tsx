@@ -24,6 +24,7 @@ import CelebrationToast from '../shared/CelebrationToast';
 import { AdminDashboard } from '../Admin/AdminDashboard';
 import MyInvitesView from '../squads/MyInvitesView';
 import { GlobalInnovationFeed } from '../intelligence/GlobalInnovationFeed';
+import { NextBestActions } from '../workflow/NextBestActions';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -176,7 +177,10 @@ export function Dashboard() {
             </div>
 
             <div className="lg:col-span-1">
-              <ActivityFeed />
+              <div className="space-y-6">
+                <NextBestActions />
+                <ActivityFeed />
+              </div>
             </div>
           </div>
         );

@@ -1,343 +1,194 @@
-import { useState } from 'react';
-import {
-  Play,
-  Pause,
-  RefreshCw,
-  TrendingUp,
-  Zap,
-  Brain,
-  Bell,
-  Award,
-  Shield,
-  Clock,
-  Globe,
-  DollarSign,
-  CheckCircle,
-  XCircle,
-  AlertCircle
-} from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle, Clock, Play, RefreshCw, Workflow, XCircle } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
-interface AutomationJob {
-  id: string;
-  name: string;
-  description: string;
-  icon: any;
-  status: 'healthy' | 'warning' | 'error' | 'disabled';
-  lastRun: string | null;
-  enabled: boolean;
-  category: string;
+interface RuntimeSummary {
+  queued: number;
+  running: number;
+  succeeded: number;
+  retrying: number;
+  dead_letter: number;
 }
 
+interface RuntimeExecution {
+  id: string;
+  status: string;
+  workflow_version: number;
+  attempt: number;
+  duration_ms: number | null;
+  error_message: string | null;
+  correlation_id: string;
+  workflow: { name: string; workflow_key: string } | null;
+  event: { event_type: string } | null;
+}
+
+interface WorkflowDefinition {
+  id: string;
+  name: string;
+  event_type: string;
+  version: number;
+  enabled: boolean;
+}
+
+const EMPTY_SUMMARY: RuntimeSummary = { queued: 0, running: 0, succeeded: 0, retrying: 0, dead_letter: 0 };
+
 export function AutomationCenter() {
-  const [jobs, setJobs] = useState<AutomationJob[]>([
-    {
-      id: 'momentum-engine',
-      name: 'Momentum Engine',
-      description: 'Recalculates momentum scores on vote changes',
-      icon: TrendingUp,
-      status: 'healthy',
-      lastRun: new Date().toISOString(),
-      enabled: true,
-      category: 'momentum'
-    },
-    {
-      id: 'trigger-activation',
-      name: 'Trigger Activation Engine',
-      description: 'Scans ideas and activates eligible triggers',
-      icon: Zap,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'activation'
-    },
-    {
-      id: 'refinement-engine',
-      name: 'AI Refinement Engine',
-      description: 'Generates suggestions for ideas needing refinement',
-      icon: Brain,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'refinement'
-    },
-    {
-      id: 'notification-engine',
-      name: 'Notification Engine',
-      description: 'Sends alerts and digests to users',
-      icon: Bell,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'notifications'
-    },
-    {
-      id: 'reputation-engine',
-      name: 'Reputation Engine',
-      description: 'Awards reputation points for achievements',
-      icon: Award,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'reputation'
-    },
-    {
-      id: 'moderation-engine',
-      name: 'Moderation Engine',
-      description: 'Scans content for safety violations',
-      icon: Shield,
-      status: 'healthy',
-      lastRun: null,
-      enabled: false,
-      category: 'moderation'
-    },
-    {
-      id: 'scheduled-jobs',
-      name: 'Scheduled Jobs',
-      description: 'Runs periodic maintenance tasks',
-      icon: Clock,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'system'
-    },
-    {
-      id: 'geo-sync',
-      name: 'Geography Sync Engine',
-      description: 'Syncs regional and location data',
-      icon: Globe,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'geography'
-    },
-    {
-      id: 'funding-engine',
-      name: 'Funding Engine',
-      description: 'Tracks funding milestones and notifications',
-      icon: DollarSign,
-      status: 'healthy',
-      lastRun: null,
-      enabled: true,
-      category: 'funding'
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [executions, setExecutions] = useState<RuntimeExecution[]>([]);
+  const [workflows, setWorkflows] = useState<WorkflowDefinition[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRuntime = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [workflowResult, executionResult] = await Promise.all([
+      supabase.from('workflow_definitions').select('id,name,event_type,version,enabled').order('priority').order('name'),
+      supabase.from('workflow_executions').select(`
+        id,status,workflow_version,attempt,duration_ms,error_message,correlation_id,created_at,
+        workflow:workflow_definitions(name,workflow_key),
+        event:domain_events(event_type)
+      `).order('created_at', { ascending: false }).limit(30),
+    ]);
+    if (workflowResult.error || executionResult.error) {
+      const queryError = workflowResult.error || executionResult.error;
+      setError(queryError?.message || 'Workflow runtime data is unavailable.');
+      setLoading(false);
+      return;
     }
-  ]);
-
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [running, setRunning] = useState<string | null>(null);
-
-  const categories = [
-    { id: 'all', name: 'All Automations' },
-    { id: 'momentum', name: 'Momentum' },
-    { id: 'activation', name: 'Activation' },
-    { id: 'refinement', name: 'Refinement' },
-    { id: 'notifications', name: 'Notifications' },
-    { id: 'reputation', name: 'Reputation' },
-    { id: 'funding', name: 'Funding' },
-    { id: 'geography', name: 'Geography' },
-    { id: 'moderation', name: 'Moderation' },
-    { id: 'system', name: 'System' }
-  ];
-
-  const filteredJobs = selectedCategory === 'all'
-    ? jobs
-    : jobs.filter(j => j.category === selectedCategory);
-
-  const healthyCount = jobs.filter(j => j.status === 'healthy').length;
-  const warningCount = jobs.filter(j => j.status === 'warning').length;
-  const errorCount = jobs.filter(j => j.status === 'error').length;
-  const activeCount = jobs.filter(j => j.enabled).length;
-
-  const handleRunJob = async (jobId: string) => {
-    setRunning(jobId);
-    setTimeout(() => {
-      setJobs(prev => prev.map(j =>
-        j.id === jobId
-          ? { ...j, lastRun: new Date().toISOString(), status: 'healthy' as const }
-          : j
-      ));
-      setRunning(null);
-    }, 2000);
-  };
-
-  const handleToggleJob = (jobId: string) => {
-    setJobs(prev => prev.map(j =>
-      j.id === jobId ? { ...j, enabled: !j.enabled } : j
-    ));
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'healthy':
-        return (
-          <span className="flex items-center space-x-1 px-3 py-1 bg-green-900/30 text-green-400 rounded-full text-sm">
-            <CheckCircle className="w-4 h-4" />
-            <span>Healthy</span>
-          </span>
-        );
-      case 'warning':
-        return (
-          <span className="flex items-center space-x-1 px-3 py-1 bg-yellow-900/30 text-yellow-400 rounded-full text-sm">
-            <AlertCircle className="w-4 h-4" />
-            <span>Warning</span>
-          </span>
-        );
-      case 'error':
-        return (
-          <span className="flex items-center space-x-1 px-3 py-1 bg-red-900/30 text-red-400 rounded-full text-sm">
-            <XCircle className="w-4 h-4" />
-            <span>Error</span>
-          </span>
-        );
-      case 'disabled':
-        return (
-          <span className="px-3 py-1 bg-slate-700 text-slate-400 rounded-full text-sm">
-            Disabled
-          </span>
-        );
-      default:
-        return null;
+    const rows = (executionResult.data || []) as unknown as RuntimeExecution[];
+    const nextSummary = { ...EMPTY_SUMMARY };
+    for (const row of rows) {
+      if (row.status in nextSummary) nextSummary[row.status as keyof RuntimeSummary] += 1;
     }
+    setWorkflows((workflowResult.data || []) as WorkflowDefinition[]);
+    setExecutions(rows);
+    setSummary(nextSummary);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadRuntime();
+  }, [loadRuntime]);
+
+  const runRuntime = async () => {
+    setRunning(true);
+    setError(null);
+    const { error: invokeError } = await supabase.functions.invoke('workflow-runtime', {
+      body: { limit: 20 },
+    });
+    if (invokeError) setError(invokeError.message || 'The runtime worker could not be started.');
+    await loadRuntime();
+    setRunning(false);
   };
+
+  const controlExecution = async (executionId: string, operation: 'cancel' | 'replay' | 'dry_run') => {
+    setBusyId(executionId);
+    setError(null);
+    const { error: controlError } = operation === 'cancel'
+      ? await supabase.rpc('cancel_workflow_execution', { p_execution_id: executionId })
+      : await supabase.rpc('replay_workflow_execution', {
+          p_execution_id: executionId,
+          p_dry_run: operation === 'dry_run',
+        });
+    if (controlError) setError(controlError.message);
+    await loadRuntime();
+    setBusyId(null);
+  };
+
+  const toggleWorkflow = async (workflow: WorkflowDefinition) => {
+    setBusyId(workflow.id);
+    setError(null);
+    const { error: toggleError } = await supabase.rpc('set_workflow_enabled', {
+      p_workflow_id: workflow.id,
+      p_enabled: !workflow.enabled,
+    });
+    if (toggleError) setError(toggleError.message);
+    await loadRuntime();
+    setBusyId(null);
+  };
+
+  if (loading) return <p className="text-slate-400">Loading Workflow OS runtime…</p>;
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-400 text-sm">Active Automations</p>
-              <p className="text-3xl font-bold text-white mt-1">{activeCount}</p>
-            </div>
-            <Play className="w-8 h-8 text-blue-400" />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-white">Workflow OS Runtime</h2>
+          <p className="text-sm text-slate-400">Event → workflow → action → persisted effect, traceable by correlation ID.</p>
         </div>
-
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-400 text-sm">Healthy</p>
-              <p className="text-3xl font-bold text-green-400 mt-1">{healthyCount}</p>
-            </div>
-            <CheckCircle className="w-8 h-8 text-green-400" />
-          </div>
-        </div>
-
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-400 text-sm">Warnings</p>
-              <p className="text-3xl font-bold text-yellow-400 mt-1">{warningCount}</p>
-            </div>
-            <AlertCircle className="w-8 h-8 text-yellow-400" />
-          </div>
-        </div>
-
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-400 text-sm">Errors</p>
-              <p className="text-3xl font-bold text-red-400 mt-1">{errorCount}</p>
-            </div>
-            <XCircle className="w-8 h-8 text-red-400" />
-          </div>
-        </div>
+        <button type="button" onClick={() => void runRuntime()} disabled={running}
+          className="inline-flex items-center gap-2 rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:bg-slate-700">
+          {running ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+          Drain Queue
+        </button>
       </div>
 
-      <div className="flex space-x-2 overflow-x-auto pb-2">
-        {categories.map(cat => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-colors ${
-              selectedCategory === cat.id
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
+      {error && <div role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-red-300">{error}</div>}
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <Metric label="Enabled Workflows" value={workflows.filter((workflow) => workflow.enabled).length} icon={<Workflow className="h-5 w-5 text-blue-400" />} />
+        <Metric label="Queued" value={summary.queued + summary.running} icon={<Clock className="h-5 w-5 text-slate-400" />} />
+        <Metric label="Succeeded" value={summary.succeeded} icon={<CheckCircle className="h-5 w-5 text-green-400" />} />
+        <Metric label="Retrying" value={summary.retrying} icon={<AlertTriangle className="h-5 w-5 text-yellow-400" />} />
+        <Metric label="Dead Letter" value={summary.dead_letter} icon={<XCircle className="h-5 w-5 text-red-400" />} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredJobs.map(job => {
-          const Icon = job.icon;
-          return (
-            <div
-              key={job.id}
-              className="bg-slate-800 rounded-lg p-6 border border-slate-700 hover:border-slate-600 transition-colors"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-start space-x-3">
-                  <div className="p-2 bg-blue-900/30 rounded-lg">
-                    <Icon className="w-6 h-6 text-blue-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-white">{job.name}</h3>
-                    <p className="text-sm text-slate-400 mt-1">{job.description}</p>
-                  </div>
-                </div>
-              </div>
+      <div className="overflow-x-auto rounded border border-slate-700 bg-slate-800">
+        <table className="min-w-full text-left text-sm">
+          <caption className="p-3 text-left font-semibold text-white">Declarative workflow registry</caption>
+          <thead className="border-y border-slate-700 text-slate-400"><tr><th className="p-3">Workflow</th><th className="p-3">Event</th><th className="p-3">Version</th><th className="p-3">State</th><th className="p-3">Control</th></tr></thead>
+          <tbody>{workflows.map((workflow) => (
+            <tr key={workflow.id} className="border-b border-slate-700/60 text-slate-200">
+              <td className="p-3">{workflow.name}</td><td className="p-3 font-mono text-xs">{workflow.event_type}</td><td className="p-3">v{workflow.version}</td>
+              <td className="p-3">{workflow.enabled ? 'enabled' : 'disabled'}</td>
+              <td className="p-3"><button type="button" disabled={busyId === workflow.id} onClick={() => void toggleWorkflow(workflow)} className="text-xs font-semibold text-blue-300 underline disabled:text-slate-500">{workflow.enabled ? 'Disable' : 'Enable'}</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
 
-              <div className="flex items-center justify-between mb-4">
-                {getStatusBadge(job.enabled ? job.status : 'disabled')}
-                <div className="text-sm text-slate-400">
-                  {job.lastRun ? (
-                    <span>Last run: {new Date(job.lastRun).toLocaleString()}</span>
-                  ) : (
-                    <span>Never run</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => handleRunJob(job.id)}
-                  disabled={!job.enabled || running === job.id}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                    job.enabled && running !== job.id
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                      : 'bg-slate-700 text-slate-400 cursor-not-allowed'
-                  }`}
-                >
-                  {running === job.id ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Running...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" />
-                      <span>Run Now</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => handleToggleJob(job.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                    job.enabled
-                      ? 'bg-slate-700 hover:bg-slate-600 text-white'
-                      : 'bg-green-900/30 hover:bg-green-900/40 text-green-400'
-                  }`}
-                >
-                  {job.enabled ? (
-                    <>
-                      <Pause className="w-4 h-4" />
-                      <span>Disable</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" />
-                      <span>Enable</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+      <div className="overflow-x-auto rounded border border-slate-700 bg-slate-800">
+        <table className="min-w-full text-left text-sm">
+          <thead className="border-b border-slate-700 text-slate-400">
+            <tr>
+              <th className="p-3">Workflow / Version</th><th className="p-3">Event</th>
+              <th className="p-3">Status</th><th className="p-3">Attempts</th>
+              <th className="p-3">Duration</th><th className="p-3">Correlation</th><th className="p-3">Failure</th><th className="p-3">Controls</th>
+            </tr>
+          </thead>
+          <tbody>
+            {executions.map((execution) => (
+              <tr key={execution.id} className="border-b border-slate-700/60 text-slate-200">
+                <td className="p-3">{execution.workflow?.name || 'Unknown'} / v{execution.workflow_version}</td>
+                <td className="p-3 font-mono text-xs">{execution.event?.event_type || 'unknown'}</td>
+                <td className="p-3"><Status status={execution.status} /></td>
+                <td className="p-3">{execution.attempt}</td>
+                <td className="p-3">{execution.duration_ms == null ? '—' : `${execution.duration_ms} ms`}</td>
+                <td className="p-3 font-mono text-xs" title={execution.correlation_id}>{execution.correlation_id.slice(0, 8)}…</td>
+                <td className="max-w-xs truncate p-3 text-red-300" title={execution.error_message || ''}>{execution.error_message || '—'}</td>
+                <td className="p-3"><div className="flex gap-2">
+                  {['queued', 'running', 'retrying'].includes(execution.status) ? <button type="button" disabled={busyId === execution.id} onClick={() => void controlExecution(execution.id, 'cancel')} className="text-xs text-red-300 underline">Cancel</button> : null}
+                  {['failed', 'dead_letter', 'succeeded', 'cancelled'].includes(execution.status) ? <button type="button" disabled={busyId === execution.id} onClick={() => void controlExecution(execution.id, 'replay')} className="text-xs text-blue-300 underline">Replay</button> : null}
+                  <button type="button" disabled={busyId === execution.id} onClick={() => void controlExecution(execution.id, 'dry_run')} className="text-xs text-slate-300 underline">Dry run</button>
+                </div></td>
+              </tr>
+            ))}
+            {executions.length === 0 ? <tr><td colSpan={8} className="p-8 text-center text-slate-400">No workflow executions have been recorded.</td></tr> : null}
+          </tbody>
+        </table>
       </div>
     </div>
   );
+}
+
+function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
+  return <div className="rounded border border-slate-700 bg-slate-800 p-4"><div className="flex items-center justify-between"><span className="text-sm text-slate-400">{label}</span>{icon}</div><p className="mt-2 text-2xl font-bold text-white">{value}</p></div>;
+}
+
+function Status({ status }: { status: string }) {
+  const colors = status === 'succeeded' ? 'bg-green-500/10 text-green-300' : status === 'dead_letter' || status === 'failed' ? 'bg-red-500/10 text-red-300' : status === 'retrying' ? 'bg-yellow-500/10 text-yellow-300' : 'bg-blue-500/10 text-blue-300';
+  return <span className={`rounded px-2 py-1 text-xs font-medium ${colors}`}>{status}</span>;
 }
