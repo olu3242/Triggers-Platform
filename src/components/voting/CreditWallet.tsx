@@ -1,4 +1,4 @@
-import { X, CreditCard, TrendingUp, TrendingDown } from 'lucide-react';
+import { X, TrendingUp, TrendingDown } from 'lucide-react';
 import { useVoteCredits } from '../../hooks/useVoteCredits';
 
 interface CreditWalletProps {
@@ -6,20 +6,7 @@ interface CreditWalletProps {
 }
 
 export function CreditWallet({ onClose }: CreditWalletProps) {
-  const { credits, transactions, purchaseCredits, loading } = useVoteCredits();
-
-  const creditPackages = [
-    { amount: 10, price: 2 },
-    { amount: 50, price: 8 },
-    { amount: 100, price: 15 }
-  ];
-
-  const handlePurchase = async (amount: number, price: number) => {
-    const result = await purchaseCredits(amount, price);
-    if (result.success) {
-      alert(`Successfully purchased ${amount} credits!`);
-    }
-  };
+  const { credits, transactions, loading } = useVoteCredits();
 
   if (loading) {
     return <div className="text-center py-8 text-slate-400">Loading wallet...</div>;
@@ -61,28 +48,11 @@ export function CreditWallet({ onClose }: CreditWalletProps) {
         </div>
       </div>
 
-      <div>
-        <h3 className="text-sm font-medium text-slate-300 mb-3">Buy Credits</h3>
-        <div className="grid grid-cols-3 gap-3">
-          {creditPackages.map((pkg) => (
-            <button
-              key={pkg.amount}
-              onClick={() => handlePurchase(pkg.amount, pkg.price)}
-              className="p-4 bg-slate-900 hover:bg-slate-700 border border-slate-700 hover:border-indigo-500
-                       rounded-lg transition-all group"
-            >
-              <div className="flex items-center justify-center mb-2">
-                <CreditCard className="w-5 h-5 text-indigo-400" />
-              </div>
-              <div className="text-lg font-bold text-white mb-1">
-                {pkg.amount}
-              </div>
-              <div className="text-xs text-slate-400">
-                ${pkg.price}
-              </div>
-            </button>
-          ))}
-        </div>
+      <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
+        <h3 className="text-sm font-medium text-slate-300 mb-1">Credit purchases</h3>
+        <p className="text-sm text-slate-500">
+          Purchases are unavailable until a verified payment flow is connected. Voting can only spend credits issued by the platform.
+        </p>
       </div>
 
       <div>

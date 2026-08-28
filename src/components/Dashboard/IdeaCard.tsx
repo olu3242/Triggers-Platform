@@ -1,4 +1,4 @@
-import { ThumbsUp, CreditCard as Edit3, Trash2, TrendingUp, ArrowUp, RotateCcw, Zap } from 'lucide-react';
+import { CreditCard as Edit3, Trash2, TrendingUp, ArrowUp, RotateCcw, Zap } from 'lucide-react';
 import { Database } from '../../lib/supabase';
 import { useVoteMomentum } from '../../hooks/useVoteMomentum';
 import { MomentumBadge } from '../shared/MomentumBadge';
@@ -7,7 +7,6 @@ type Idea = Database['public']['Tables']['ideas']['Row'];
 
 interface IdeaCardProps {
   idea: Idea;
-  onVote: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onViewDetails: (id: string) => void;
@@ -30,7 +29,7 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   archived: { label: 'Archived', className: 'bg-steel text-ash border-graphite' },
 };
 
-export function IdeaCard({ idea, onVote, onEdit, onDelete, onViewDetails }: IdeaCardProps) {
+export function IdeaCard({ idea, onEdit, onDelete, onViewDetails }: IdeaCardProps) {
   const status = STATUS_LABELS[idea.status || 'submitted'];
   const { voteCounts } = useVoteMomentum(idea.id);
 
@@ -83,13 +82,6 @@ export function IdeaCard({ idea, onVote, onEdit, onDelete, onViewDetails }: Idea
         </div>
 
         <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
-          <button
-            onClick={() => onVote(idea.id)}
-            className="p-2 text-fire hover:bg-steel transition-colors"
-            title="Vote for this idea"
-          >
-            <ThumbsUp className="h-5 w-5" />
-          </button>
           <button
             onClick={() => onEdit(idea.id)}
             className="p-2 text-mist hover:bg-steel transition-colors"

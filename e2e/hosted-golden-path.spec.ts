@@ -46,4 +46,15 @@ test('authenticated Trigger submission persists after reload', async ({ page }) 
   await expect(page.getByText(title, { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Community', exact: true }).click();
+  const ideaCard = page.getByRole('article').filter({ hasText: title });
+  await expect(ideaCard).toBeVisible();
+  const upwardVote = ideaCard.getByRole('button', { name: 'Upward Trigger', exact: true });
+  await upwardVote.click();
+  await expect(upwardVote).toBeDisabled();
+
+  await page.reload();
+  const persistedCard = page.getByRole('article').filter({ hasText: title });
+  await expect(persistedCard.getByRole('button', { name: 'Upward Trigger', exact: true })).toBeDisabled();
 });

@@ -1,6 +1,6 @@
 # E2E Convergence
 
-Updated: 2026-08-27. This document records direct evidence from the `fix/e2e-convergence` work; older root-level reports are historical and non-authoritative.
+Updated: 2026-08-28. This document records direct evidence from the `fix/e2e-convergence` work; older root-level reports are historical and non-authoritative. See `docs/RUNTIME-DATA-CONTRACT.md` for the canonical voting and lifecycle contract.
 
 ## Baseline matrix
 
@@ -10,11 +10,11 @@ Updated: 2026-08-27. This document records direct evidence from the `fix/e2e-con
 | `npm run lint` | PASS_WITH_WARNINGS | Baseline: 148 errors and 45 warnings | CODE_GAP | Core path is strict; 157 legacy warnings remain visible |
 | `npm run typecheck` | PASS | Baseline schema/import/unused drift | CODE_GAP | Fixed |
 | `npm run build` | PASS | Initial sandbox spawn denial; production build then passed | TEST_ENVIRONMENT | No product fix |
-| `npm run test:run` | PASS | No baseline test stack | TEST_GAP | Vitest added; 3 tests pass |
+| `npm run test:run` | PASS | No baseline test stack | TEST_GAP | Vitest added; 24 tests pass |
 | `npm run test:e2e` | PASS | No baseline E2E stack | TEST_GAP | Playwright added; 9 local tests pass |
 | Hosted golden path | BLOCKED | Preview is Ready but Vercel Deployment Protection requires team login; no dedicated users; Supabase CLI session unauthorized | HOSTED_GAP / CREDENTIAL_GAP | Provide a preview bypass or public test domain, restore Supabase access, and configure the `e2e` GitHub Environment |
 
-Repository baseline was `main` at `9ac53052ec8770d26bb945b980b31cddde0bda02`. The repository contains 63 forward migrations after this change and 60 deployable Edge Function directories (excluding `_shared`).
+Repository baseline was `main` at `9ac53052ec8770d26bb945b980b31cddde0bda02`. The repository contains 65 forward migrations after this change and 60 deployable Edge Function directories (excluding `_shared`).
 
 ## Environment contract
 
@@ -27,6 +27,9 @@ Repository baseline was `main` at `9ac53052ec8770d26bb945b980b31cddde0bda02`. Th
 | `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions | server/secret | yes | not client-exposed | required |
 | `OPENAI_API_KEY` | AI/search functions | server/secret | feature-dependent | unverified | required for AI |
 | `RESEND_API_KEY` | email function | server/secret | feature-dependent | unverified | required for email |
+| `E2E_BASE_URL` | Playwright | test runner | hosted tests | optional locally | required |
+| `E2E_ALLOW_MUTATIONS` | Playwright | test runner | hosted mutations | false | must be true |
+| `E2E_USER_A_EMAIL` / `E2E_USER_A_PASSWORD` | Playwright | protected test secret | hosted auth | absent | required |
 
 All browser Edge Function requests now use the restored session access token. The anon key remains an `apikey` header/public bootstrap credential and is never used to impersonate a user.
 
@@ -34,7 +37,7 @@ All browser Edge Function requests now use the restored session access token. Th
 
 ```text
 PROJECT_REF=scpnhuqmmujlnaonlbxw
-REPO_MIGRATIONS=63
+REPO_MIGRATIONS=65
 HOSTED_MIGRATIONS=UNKNOWN_CREDENTIAL_GAP
 MIGRATION_DRIFT=UNKNOWN_CREDENTIAL_GAP
 REPO_FUNCTIONS=60
@@ -43,7 +46,16 @@ FUNCTION_DRIFT=UNKNOWN_CREDENTIAL_GAP
 RLS_STATUS=REPOSITORY_POLICIES_PRESENT_HOSTED_UNVERIFIED
 ```
 
-The CLI control-plane request returned `Unauthorized`; no hosted migration, secret, or function change was attempted after that result. Apply the two new migrations before deploying the hardened functions.
+The CLI control-plane request returned `Unauthorized`; no hosted migration, secret, or function change was attempted after that result. Apply the repository migrations in timestamp order before deploying the hardened functions.
+
+## Voting convergence
+
+- `trigger_votes` is the only ordinary Upward/Try Again automation source. The obsolete duplicate trigger and legacy `votes` automation triggers are removed by the forward repair migration.
+- Momentum counters are recomputed from persisted vote rows; ordinary activation uses `innovation_triggers` and current activity columns.
+- Conviction votes call the atomic `cast_conviction_vote()` RPC. Browser policies that previously permitted direct wallet, aggregate, and Prime Time mutation are removed.
+- Double Trigger is a row-locked, idempotent false-to-true transition. Its detector requires internal service-role or verified admin identity.
+- Community query failures now render an ERROR state with Retry and never masquerade as EMPTY.
+- Direct authenticated policies that allowed forged lifecycle notifications and arbitrary innovation-trigger creation/update are removed.
 
 ## Security convergence
 

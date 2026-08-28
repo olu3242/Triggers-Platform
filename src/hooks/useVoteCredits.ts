@@ -40,18 +40,7 @@ export function useVoteCredits() {
 
       if (error) throw error;
 
-      if (!data) {
-        const { data: newCredits, error: insertError } = await supabase
-          .from('vote_credits')
-          .insert({ user_id: user.id, balance: 100, total_earned: 100 })
-          .select()
-          .single();
-
-        if (insertError) throw insertError;
-        setCredits(newCredits);
-      } else {
-        setCredits(data);
-      }
+      setCredits(data);
     } catch (error) {
       console.error('Error fetching credits:', error);
     } finally {
@@ -78,84 +67,9 @@ export function useVoteCredits() {
   };
 
   const purchaseCredits = async (amount: number, price: number) => {
-    if (!user || !credits) return { success: false, error: 'Not authenticated' };
-
-    try {
-      const newBalance = credits.balance + amount;
-      const newTotalEarned = credits.total_earned + amount;
-
-      const { error: updateError } = await supabase
-        .from('vote_credits')
-        .update({
-          balance: newBalance,
-          total_earned: newTotalEarned
-        })
-        .eq('user_id', user.id);
-
-      if (updateError) throw updateError;
-
-      const { error: transactionError } = await supabase
-        .from('credit_transactions')
-        .insert({
-          user_id: user.id,
-          amount,
-          transaction_type: 'purchase',
-          description: `Purchased ${amount} credits for $${price}`
-        });
-
-      if (transactionError) throw transactionError;
-
-      await fetchCredits();
-      await fetchTransactions();
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error purchasing credits:', error);
-      return { success: false, error };
-    }
-  };
-
-  const spendCredits = async (amount: number, ideaId: string, description: string) => {
-    if (!user || !credits) return { success: false, error: 'Not authenticated' };
-
-    if (credits.balance < amount) {
-      return { success: false, error: 'Insufficient credits' };
-    }
-
-    try {
-      const newBalance = credits.balance - amount;
-      const newTotalSpent = credits.total_spent + amount;
-
-      const { error: updateError } = await supabase
-        .from('vote_credits')
-        .update({
-          balance: newBalance,
-          total_spent: newTotalSpent
-        })
-        .eq('user_id', user.id);
-
-      if (updateError) throw updateError;
-
-      const { error: transactionError } = await supabase
-        .from('credit_transactions')
-        .insert({
-          user_id: user.id,
-          amount: -amount,
-          transaction_type: 'vote',
-          description,
-          idea_id: ideaId
-        });
-
-      if (transactionError) throw transactionError;
-
-      await fetchCredits();
-      await fetchTransactions();
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error spending credits:', error);
-      return { success: false, error };
-    }
+    void amount;
+    void price;
+    return { success: false, error: 'Credit purchases are unavailable until a verified payment flow is connected.' };
   };
 
   useEffect(() => {
@@ -194,7 +108,6 @@ export function useVoteCredits() {
     transactions,
     loading,
     purchaseCredits,
-    spendCredits,
     refetch: fetchCredits
   };
 }

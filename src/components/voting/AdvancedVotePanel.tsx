@@ -15,7 +15,7 @@ export function AdvancedVotePanel({ ideaId, onVoteSuccess }: AdvancedVotePanelPr
   const [showWallet, setShowWallet] = useState(false);
   const [votePreview, setVotePreview] = useState<any>(null);
 
-  const { loading, calculateQuadraticCost, calculateVoteInfluence, castVote } = useAdvancedVoting();
+  const { loading, error, calculateQuadraticCost, calculateVoteInfluence, castVote } = useAdvancedVoting();
   const { credits } = useVoteCredits();
   const { totalDelegatedPower } = useVoteDelegation();
 
@@ -123,6 +123,12 @@ export function AdvancedVotePanel({ ideaId, onVoteSuccess }: AdvancedVotePanelPr
               Insufficient credits. You need {quadraticCost - (credits?.balance || 0)} more credits.
             </p>
           </div>
+        )}
+
+        {error && (
+          <p role="alert" className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-300">
+            {error}
+          </p>
         )}
 
         <button

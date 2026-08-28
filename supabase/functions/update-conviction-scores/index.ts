@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { authenticateRequest, FunctionAuthError, requireAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,10 +16,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    const identity = await authenticateRequest(req, true);
+    if (!identity.internal) await requireAdmin(identity.service, identity.user);
+    const supabase = identity.service;
 
     const { data: ideas, error: ideasError } = await supabase
       .from("ideas")
@@ -82,10 +81,11 @@ Deno.serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Error updating conviction scores:", error);
+    const status = error instanceof FunctionAuthError ? error.status : 500;
     return new Response(
       JSON.stringify({ success: false, error: error.message }),
       {
-        status: 500,
+        status,
         headers: {
           ...corsHeaders,
           "Content-Type": "application/json",

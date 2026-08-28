@@ -32,22 +32,7 @@ export function useConviction(ideaId?: string) {
 
       if (error) throw error;
 
-      if (!data) {
-        const { data: newConviction, error: insertError } = await supabase
-          .from('idea_conviction')
-          .insert({
-            idea_id: ideaId,
-            conviction_score: 0,
-            double_trigger_threshold: 2000
-          })
-          .select()
-          .single();
-
-        if (insertError) throw insertError;
-        setConviction(newConviction);
-      } else {
-        setConviction(data);
-      }
+      setConviction(data);
     } catch (error) {
       console.error('Error fetching conviction:', error);
     } finally {

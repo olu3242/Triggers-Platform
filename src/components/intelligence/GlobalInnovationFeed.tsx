@@ -3,43 +3,63 @@ import { Flame, TrendingUp } from 'lucide-react';
 import { supabase, type Database } from '../../lib/supabase';
 import { VoteButtons } from '../shared/VoteButtons';
 import { MomentumBadge } from '../shared/MomentumBadge';
+import { IdeaDetailsModal } from '../Dashboard/IdeaDetailsModal';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
+export type CommunityFilter = 'all' | 'trending' | 'triggered';
+export type CommunityIdeaLoader = (filter: CommunityFilter) => Promise<Idea[]>;
 
-export function GlobalInnovationFeed() {
+export async function loadCommunityIdeas(filter: CommunityFilter): Promise<Idea[]> {
+  let query = supabase
+    .from('ideas')
+    .select('*')
+    .in('status', ['submitted', 'triggered', 'active_trigger']);
+
+  if (filter === 'triggered') {
+    query = query.in('status', ['triggered', 'active_trigger']);
+  } else if (filter === 'trending') {
+    query = query.gte('momentum_score', 10);
+  }
+
+  const { data, error } = await query
+    .order('momentum_score', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return data || [];
+}
+
+interface GlobalInnovationFeedProps {
+  loadIdeas?: CommunityIdeaLoader;
+}
+
+export function GlobalInnovationFeed({ loadIdeas = loadCommunityIdeas }: GlobalInnovationFeedProps) {
   const [ideas, setIdeas] = useState<Idea[]>([]);
-  const [filter, setFilter] = useState<'all' | 'trending' | 'triggered'>('all');
+  const [filter, setFilter] = useState<CommunityFilter>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedIdea, setSelectedIdea] = useState<Idea | null>(null);
 
   const fetchIdeas = useCallback(async () => {
     setLoading(true);
     setError(null);
 
-    let query = supabase
-      .from('ideas')
-      .select('*')
-      .in('status', ['submitted', 'triggered', 'active_trigger']);
-
-    if (filter === 'triggered') {
-      query = query.in('status', ['triggered', 'active_trigger']);
-    } else if (filter === 'trending') {
-      query = query.gte('momentum_score', 10);
-    }
-
-    const { data, error: queryError } = await query
-      .order('momentum_score', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (queryError) {
-      setError(queryError.message);
+    try {
+      setIdeas(await loadIdeas(filter));
+    } catch (queryError) {
+      const message = queryError instanceof Error
+        ? queryError.message
+        : typeof queryError === 'object' && queryError && 'message' in queryError
+          ? String(queryError.message)
+          : 'The data service returned an unexpected error.';
+      console.error('Community ideas query failed', { filter, error: queryError });
+      setError(message);
       setIdeas([]);
-    } else {
-      setIdeas(data || []);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [filter]);
+  }, [filter, loadIdeas]);
 
   useEffect(() => {
     void fetchIdeas();
@@ -71,9 +91,15 @@ export function GlobalInnovationFeed() {
         </div>
       </div>
 
-      {error && <div role="alert" className="border border-fire bg-fire/10 p-4 text-ember">{error}</div>}
       {loading ? (
         <p className="text-mist">Loading community ideas…</p>
+      ) : error ? (
+        <div role="alert" className="border border-fire bg-fire/10 p-4 text-ember">
+          <p>Community ideas could not be loaded. {error}</p>
+          <button type="button" onClick={() => void fetchIdeas()} className="mt-3 border border-fire px-3 py-2 text-sm font-bold uppercase">
+            Retry
+          </button>
+        </div>
       ) : ideas.length === 0 ? (
         <p className="border border-steel bg-charcoal p-8 text-center text-mist">No ideas match this filter yet.</p>
       ) : (
@@ -96,10 +122,18 @@ export function GlobalInnovationFeed() {
               <p className="mb-4 text-sm text-mist">{idea.description}</p>
               {idea.impact_summary && <p className="mb-4 text-sm text-dim">AI impact: {idea.impact_summary}</p>}
               <VoteButtons ideaId={idea.id} onVoteSuccess={fetchIdeas} />
+              <button
+                type="button"
+                onClick={() => setSelectedIdea(idea)}
+                className="mt-4 border border-steel px-4 py-2 text-sm font-bold uppercase text-mist hover:text-bone"
+              >
+                Voting details
+              </button>
             </article>
           ))}
         </div>
       )}
+      {selectedIdea && <IdeaDetailsModal idea={selectedIdea} onClose={() => setSelectedIdea(null)} />}
     </section>
   );
 }

@@ -63,35 +63,6 @@ export function Dashboard() {
     }
   };
 
-  const handleVoteIdea = async (ideaId: string) => {
-    try {
-      const { data: existingVote } = await supabase
-        .from('votes')
-        .select('*')
-        .eq('idea_id', ideaId)
-        .eq('user_id', user?.id)
-        .maybeSingle();
-
-      if (existingVote) {
-        await supabase
-          .from('votes')
-          .delete()
-          .eq('id', existingVote.id);
-      } else {
-        await supabase
-          .from('votes')
-          .insert({
-            idea_id: ideaId,
-            user_id: user?.id,
-          });
-      }
-
-      await loadIdeas();
-    } catch (error) {
-      console.error('Error voting on idea:', error);
-    }
-  };
-
   const handleDeleteIdea = async (id: string) => {
     if (!confirm('Are you sure you want to delete this idea?')) return;
 
@@ -192,7 +163,6 @@ export function Dashboard() {
                     <IdeaCard
                       key={idea.id}
                       idea={idea}
-                      onVote={handleVoteIdea}
                       onEdit={(id) => console.log('Edit idea:', id)}
                       onDelete={handleDeleteIdea}
                       onViewDetails={(id) => {
