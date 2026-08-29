@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lightbulb, Users, Wrench, BookOpen, Globe, Zap, Menu, X, ChevronDown, Twitter, Linkedin, Facebook, Instagram, Youtube, Github } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { LandingVisualStory } from './LandingVisualStory';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -179,12 +180,22 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         </div>
       )}
 
-      <section className="min-h-screen flex flex-col justify-center px-6 lg:px-12 pt-[120px] pb-20 relative overflow-hidden">
+      <section className="min-h-screen flex flex-col justify-center px-6 lg:px-12 pt-[120px] pb-20 relative isolate overflow-hidden">
+        <img
+          src="/images/landing/collective-action-hero.jpg"
+          alt="A crowd raising their hands together under red light"
+          width="1600"
+          height="1200"
+          decoding="async"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[62%_center] opacity-[0.55] sm:object-center lg:left-auto lg:w-[68%] lg:opacity-80"
+        />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0A0A0A_0%,rgba(10,10,10,0.98)_38%,rgba(10,10,10,0.65)_72%,rgba(10,10,10,0.3)_100%)] lg:bg-[linear-gradient(90deg,#0A0A0A_0%,#0A0A0A_43%,rgba(10,10,10,0.7)_68%,rgba(10,10,10,0.25)_100%)]" aria-hidden="true"></div>
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-44 bg-gradient-to-t from-ink to-transparent" aria-hidden="true"></div>
         <div className="absolute top-1/2 left-[-0.02em] transform -translate-y-1/2 font-barlow-condensed font-black text-transparent pointer-events-none select-none leading-[0.85] tracking-[-0.01em] whitespace-nowrap z-0" style={{ fontSize: 'clamp(200px, 30vw, 420px)', WebkitTextStroke: '1px rgba(255,59,31,0.06)' }}>
           MOVE
         </div>
 
-        <div className="relative z-[2] max-w-[1200px]">
+        <div className="relative z-[2] w-full max-w-[1200px] mx-auto">
           <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-fire mb-7 flex items-center gap-3 animate-fadeUp opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
             <span className="block w-8 h-px bg-fire"></span>
             The Platform for Change
@@ -315,6 +326,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           ))}
         </div>
       </section>
+
+      <LandingVisualStory />
 
       <section className="py-[100px] px-6 lg:px-12" style={{ background: '#1A1A1A' }} id="types">
         <div className="max-w-[1200px] mx-auto">
