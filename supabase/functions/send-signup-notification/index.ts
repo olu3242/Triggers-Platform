@@ -55,7 +55,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const appUrl = Deno.env.get('SUPABASE_URL')?.replace('//', '//app.') || 'https://triggers.app';
+    const appUrl = Deno.env.get('APP_URL');
+    if (!appUrl) throw new Error('APP_URL is not configured');
 
     const emailResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`, {
       method: 'POST',

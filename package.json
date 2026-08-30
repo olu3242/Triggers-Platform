@@ -11,11 +11,23 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "vitest --pool=forks --maxWorkers=1",
     "test:run": "vitest run --pool=forks --maxWorkers=1",
-    "test:e2e": "playwright test e2e/smoke.spec.ts",
-    "test:e2e:hosted": "playwright test e2e/hosted-golden-path.spec.ts"
+    "test:e2e": "playwright test",
+    "test:e2e:public": "playwright test e2e/public-routes.spec.ts e2e/footer-navigation.spec.ts e2e/landing-responsive.spec.ts e2e/api-docs.spec.ts e2e/auth-accessibility-not-found.spec.ts",
+    "test:e2e:api": "playwright test e2e/api-docs.spec.ts",
+    "test:e2e:hosted": "playwright test e2e/hosted-golden-path.spec.ts --project=chromium",
+    "test:e2e:headed": "playwright test --headed",
+    "test:env": "vitest run src/lib/env.test.ts src/lib/domains.test.ts --pool=forks --maxWorkers=1",
+    "certify": "npm run env:check && npm run secret:scan && npm run lint && npm run typecheck && npm run test:run && npm run build -- --mode test && npm run test:e2e"
+    ,"env:check": "node scripts/env-check.mjs contract"
+    ,"env:check:frontend": "node scripts/env-check.mjs frontend"
+    ,"env:check:server": "node scripts/env-check.mjs server"
+    ,"env:check:e2e": "node scripts/env-check.mjs e2e"
+    ,"env:check:production": "node scripts/env-check.mjs production"
+    ,"secret:scan": "git ls-files -z | node scripts/secret-scan.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
+    "ai": "^7.0.84",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.344.0",
     "qrcode.react": "^4.2.0",

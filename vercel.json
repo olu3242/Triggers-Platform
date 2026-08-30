@@ -1,5 +1,20 @@
 {
+  "redirects": [
+    { "source": "/:path*", "has": [{ "type": "host", "value": "www.jointriggers.com" }], "destination": "https://jointriggers.com/:path*", "permanent": true },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "triggersplatform.com" }], "destination": "https://app.triggersplatform.com/:path*", "permanent": true },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "www.triggersplatform.com" }], "destination": "https://app.triggersplatform.com/:path*", "permanent": true },
+    { "source": "/:path*", "has": [{ "type": "host", "value": "www.jointriggers.io" }], "destination": "https://jointriggers.io/:path*", "permanent": true },
+    { "source": "/api", "has": [{ "type": "host", "value": "triggers-platform.vercel.app" }], "destination": "https://jointriggers.io/docs", "permanent": true },
+    { "source": "/about", "has": [{ "type": "host", "value": "triggers-platform.vercel.app" }], "destination": "https://jointriggers.com/about", "permanent": true },
+    { "source": "/", "has": [{ "type": "host", "value": "triggers-platform.vercel.app" }], "destination": "https://jointriggers.com", "permanent": true },
+    { "source": "/:path((?:login|signup|dashboard|ideas|squads|funding|milestones|knowledge|notifications|settings|admin|auth).*)", "has": [{ "type": "host", "value": "triggers-platform.vercel.app" }], "destination": "https://app.triggersplatform.com/:path", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/robots.txt", "has": [{ "type": "host", "value": "app.triggersplatform.com" }], "destination": "/robots-app.txt" },
+    { "source": "/robots.txt", "has": [{ "type": "host", "value": "jointriggers.io" }], "destination": "/robots-developer.txt" },
+    { "source": "/robots.txt", "destination": "/robots-public.txt" },
+    { "source": "/sitemap.xml", "has": [{ "type": "host", "value": "jointriggers.io" }], "destination": "/sitemap-developer.xml" },
+    { "source": "/sitemap.xml", "destination": "/sitemap-public.xml" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

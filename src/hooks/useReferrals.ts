@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { publicUrl } from '../lib/domains';
 import type { Database } from '../lib/supabase';
 
 type Referral = Database['public']['Tables']['referrals']['Row'];
@@ -46,8 +47,7 @@ export function useReferrals() {
     const { data: { user } } = await supabase.auth.getUser();
 
     if (user) {
-      const baseUrl = window.location.origin;
-      setReferralLink(`${baseUrl}/signup?ref=${user.id}`);
+      setReferralLink(publicUrl(`/join?ref=${encodeURIComponent(user.id)}`));
     }
   }
 

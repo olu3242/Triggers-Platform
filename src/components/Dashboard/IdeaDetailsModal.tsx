@@ -16,6 +16,7 @@ import { AdvancedVotePanel } from '../voting/AdvancedVotePanel';
 import { ConvictionMeter } from '../voting/ConvictionMeter';
 import { PrimeTimeBanner } from '../voting/PrimeTimeBanner';
 import { format } from 'date-fns';
+import { AgenticStatusPanel } from './AgenticStatusPanel';
 
 type Idea = Database['public']['Tables']['ideas']['Row'];
 
@@ -212,6 +213,14 @@ export function IdeaDetailsModal({ idea, onClose }: IdeaDetailsModalProps) {
             </h3>
             <TriggerMomentum ideaId={idea.id} impactScore={idea.impact_score || 0} />
           </div>
+
+          <AgenticStatusPanel
+            ideaId={idea.id}
+            state={idea.agentic_validation_state}
+            confidence={idea.agentic_validation_confidence}
+            evaluatedAt={idea.agentic_last_evaluated_at}
+            summary={idea.agentic_validation_summary}
+          />
 
           <div className="border-t border-steel pt-8 mt-8 space-y-5">
             <div>

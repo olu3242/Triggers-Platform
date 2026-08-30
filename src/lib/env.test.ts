@@ -6,9 +6,17 @@ describe('readPublicEnvironment', () => {
     expect(readPublicEnvironment({
       VITE_SUPABASE_URL: 'https://example.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'public-anon-key',
+      VITE_PUBLIC_SITE_URL: 'https://jointriggers.com',
+      VITE_APP_URL: 'https://app.triggersplatform.com',
+      VITE_DEVELOPER_URL: 'https://jointriggers.io',
+      VITE_API_URL: 'https://api.triggersplatform.com',
     })).toEqual({
       supabaseUrl: 'https://example.supabase.co',
       supabaseAnonKey: 'public-anon-key',
+      publicSiteUrl: 'https://jointriggers.com',
+      appUrl: 'https://app.triggersplatform.com',
+      developerUrl: 'https://jointriggers.io',
+      apiUrl: 'https://api.triggersplatform.com',
     });
   });
 
@@ -22,5 +30,12 @@ describe('readPublicEnvironment', () => {
       VITE_SUPABASE_URL: 'not-a-url',
       VITE_SUPABASE_ANON_KEY: 'public-anon-key',
     })).toThrow(/valid absolute URL/);
+  });
+
+  it('fails when a canonical domain is absent', () => {
+    expect(() => readPublicEnvironment({
+      VITE_SUPABASE_URL: 'https://example.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'public-anon-key',
+    })).toThrow(/VITE_PUBLIC_SITE_URL is required/);
   });
 });

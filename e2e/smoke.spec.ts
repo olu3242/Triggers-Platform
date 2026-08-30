@@ -14,10 +14,11 @@ for (const route of ['/login', '/signup', '/about', '/faq', '/terms', '/communit
   });
 }
 
-test('auth callback deep route renders', async ({ page }) => {
+test('auth callback deep route safely returns to canonical login', async ({ page }) => {
+  await page.route('https://app.triggersplatform.com/login', route => route.fulfill({ status: 200, body: 'canonical login' }));
   const response = await page.goto('/auth/callback');
   expect(response?.status()).toBe(200);
-  await expect(page.locator('#root')).not.toBeEmpty();
+  await expect(page).toHaveURL('https://app.triggersplatform.com/login');
 });
 
 test('anonymous admin route exposes no admin user data', async ({ page }) => {

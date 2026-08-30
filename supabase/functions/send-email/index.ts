@@ -1,11 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Resend } from 'npm:resend@4.0.0';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
-};
+import { corsHeaders } from '../_shared/cors.ts';
 
 interface EmailRequest {
   to: string;
@@ -19,8 +14,9 @@ interface EmailRequest {
 }
 
 Deno.serve(async (req: Request) => {
+  const responseHeaders = corsHeaders(req);
   if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response(null, { status: 200, headers: responseHeaders });
   }
 
   try {
@@ -101,7 +97,8 @@ Deno.serve(async (req: Request) => {
       const resend = new Resend(resendApiKey);
 
       const { data: resendData, error: resendError } = await resend.emails.send({
-        from: 'TRIGGERS <notifications@triggers.app>',
+        from: Deno.env.get('EMAIL_FROM') || 'Triggers <notifications@jointriggers.com>',
+        replyTo: Deno.env.get('EMAIL_REPLY_TO') || undefined,
         to: [emailData.to],
         subject: subject,
         html: htmlBody,
@@ -137,7 +134,7 @@ Deno.serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          headers: { ...responseHeaders, 'Content-Type': 'application/json' }
         }
       );
     } catch (sendError: any) {
@@ -173,7 +170,7 @@ Deno.serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { ...responseHeaders, 'Content-Type': 'application/json' }
       }
     );
   }

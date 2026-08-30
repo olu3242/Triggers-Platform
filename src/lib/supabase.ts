@@ -67,6 +67,10 @@ export type Database = {
           problem_statement: string | null;
           solution_approach: string | null;
           expected_outcomes: string | null;
+          agentic_validation_state: 'pending' | 'validated' | 'needs_evidence' | 'rejected';
+          agentic_validation_confidence: number | null;
+          agentic_last_evaluated_at: string | null;
+          agentic_validation_summary: Record<string, unknown>;
         };
         Insert: {
           id?: string;
@@ -87,6 +91,10 @@ export type Database = {
           problem_statement?: string | null;
           solution_approach?: string | null;
           expected_outcomes?: string | null;
+          agentic_validation_state?: 'pending' | 'validated' | 'needs_evidence' | 'rejected';
+          agentic_validation_confidence?: number | null;
+          agentic_last_evaluated_at?: string | null;
+          agentic_validation_summary?: Record<string, unknown>;
         };
         Update: {
           id?: string;
@@ -107,7 +115,50 @@ export type Database = {
           problem_statement?: string | null;
           solution_approach?: string | null;
           expected_outcomes?: string | null;
+          agentic_validation_state?: 'pending' | 'validated' | 'needs_evidence' | 'rejected';
+          agentic_validation_confidence?: number | null;
+          agentic_last_evaluated_at?: string | null;
+          agentic_validation_summary?: Record<string, unknown>;
         };
+      };
+      agent_runs: {
+        Row: {
+          id: string;
+          agent_key: string;
+          entity_type: string | null;
+          entity_id: string | null;
+          trigger_event: string | null;
+          status: string;
+          input_payload: Record<string, unknown>;
+          output_payload: Record<string, unknown>;
+          result_summary: string | null;
+          started_at: string;
+          completed_at: string | null;
+          triggered_by: string | null;
+          workflow_execution_id: string | null;
+          correlation_id: string | null;
+          causation_id: string | null;
+          idempotency_key: string | null;
+          requested_capability: string | null;
+          prompt_version: number | null;
+          provider: string | null;
+          model: string | null;
+          attempt: number;
+          max_attempts: number;
+          duration_ms: number | null;
+          risk_level: string;
+          error_code: string | null;
+          error_message: string | null;
+        };
+        Insert: {
+          id?: string;
+          agent_key: string;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          status?: string;
+          [key: string]: unknown;
+        };
+        Update: { [key: string]: unknown };
       };
       votes: {
         Row: {

@@ -43,5 +43,16 @@ jobs:
           test -n "$E2E_SUPABASE_SERVICE_ROLE_KEY" || { echo "Protected runtime evidence credential is required"; exit 1; }
           test "$E2E_ALLOW_MUTATIONS" = "true" || { echo "E2E_ALLOW_MUTATIONS must be true"; exit 1; }
       - run: npm ci
+      - run: npm run env:check:e2e
+      - run: npm run secret:scan
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:hosted
+      - name: Upload hosted browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-playwright-failure-evidence
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7

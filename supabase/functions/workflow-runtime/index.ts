@@ -6,12 +6,8 @@ import {
   safeRuntimeError,
   withTimeout,
 } from '../_shared/workflowRuntime.ts';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
-};
+import { runAgenticValidationSlice } from '../_shared/agenticOs.ts';
+import { corsHeaders } from '../_shared/cors.ts';
 
 interface RuntimeRequest {
   limit?: number;
@@ -34,6 +30,7 @@ interface Action {
   action_key: string;
   action_type: string;
   action_order: number;
+  configuration: Record<string, unknown>;
   conditions: Record<string, unknown>;
   retry_policy: {
     max_attempts?: number;
@@ -43,7 +40,8 @@ interface Action {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: corsHeaders });
+  const responseHeaders = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 200, headers: responseHeaders });
 
   const runStarted = Date.now();
   let runId: string | null = null;
@@ -143,14 +141,19 @@ Deno.serve(async (req: Request) => {
         const actionStarted = Date.now();
         await upsertActionRun(identity.service, execution, action, 'running', {});
         try {
-          const { data, error } = await withTimeout(
-            identity.service.rpc('execute_workflow_action', {
-              p_execution_id: execution.id,
-              p_action_id: action.id,
-            }),
+          const actionPromise = action.action_type === 'run_agentic_validation_slice'
+            ? runAgenticValidationSlice({ service: identity.service, execution, event })
+            : identity.service.rpc('execute_workflow_action', {
+                p_execution_id: execution.id,
+                p_action_id: action.id,
+              }).then(({ data, error }: { data: unknown; error: unknown }) => {
+                if (error) throw error;
+                return data;
+              });
+          const data = await withTimeout(
+            actionPromise,
             Math.min(Math.max((workflow.timeout_seconds || 30) * 1000, 1000), 900_000),
           );
-          if (error) throw error;
           await identity.service.from('workflow_action_runs').update({
             status: 'succeeded', output: data || {}, completed_at: new Date().toISOString(),
             duration_ms: Date.now() - actionStarted, error_code: null, error_message: null,
@@ -184,7 +187,7 @@ Deno.serve(async (req: Request) => {
       metadata: { worker_id: workerId, results },
     }).eq('id', runId);
 
-    return json({ ok: true, worker_id: workerId, claimed: executions.length, results });
+    return json({ ok: true, worker_id: workerId, claimed: executions.length, results }, 200, responseHeaders);
   } catch (error) {
     const failure = safeRuntimeError(error);
     if (runId) {
@@ -195,7 +198,7 @@ Deno.serve(async (req: Request) => {
       }).eq('id', runId);
     }
     const status = error instanceof FunctionAuthError ? error.status : 500;
-    return json({ ok: false, error: failure.message, code: failure.code }, status);
+    return json({ ok: false, error: failure.message, code: failure.code }, status, responseHeaders);
   }
 });
 
@@ -265,9 +268,9 @@ async function markEventIfComplete(service: any, eventId: string) {
   }).eq('id', eventId);
 }
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, headers: HeadersInit = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...headers, 'Content-Type': 'application/json' },
   });
 }

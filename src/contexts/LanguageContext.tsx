@@ -22,22 +22,24 @@ interface Translation {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({ children, remote = true }: { children: ReactNode; remote?: boolean }) {
   const [currentLanguage, setCurrentLanguage] = useState(() => {
     return localStorage.getItem('preferred_language') || 'en';
   });
-  const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
+  const [availableLanguages, setAvailableLanguages] = useState<Language[]>(remote ? [] : [{ id: 'en', name: 'English', code: 'en', is_active: true }]);
   const [translations, setTranslations] = useState<Translation>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(remote);
 
   useEffect(() => {
+    if (!remote) return;
     loadLanguages();
     loadTranslations(currentLanguage);
-  }, []);
+  }, [remote]);
 
   useEffect(() => {
+    if (!remote) return;
     loadTranslations(currentLanguage);
-  }, [currentLanguage]);
+  }, [currentLanguage, remote]);
 
   async function loadLanguages() {
     try {

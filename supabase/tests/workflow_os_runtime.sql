@@ -27,7 +27,7 @@ SELECT is(
 );
 SELECT is(
   (SELECT count(*)::integer FROM public.workflow_executions e JOIN workflow_test_ids t ON t.event_id = e.event_id),
-  1, 'matching workflow execution is queued'
+  2, 'matching Workflow OS executions are queued'
 );
 SELECT is(
   public.enqueue_domain_event(
@@ -39,10 +39,11 @@ SELECT is(
 );
 
 WITH claimed AS (
-  SELECT * FROM public.claim_workflow_executions('pgtap-worker', 1, 60)
+  SELECT * FROM public.claim_workflow_executions('pgtap-worker', 100, 60)
 ), selected AS (
   SELECT c.id AS execution_id, a.id AS action_id
   FROM claimed c JOIN public.workflow_actions a ON a.workflow_id = c.workflow_id
+  WHERE a.action_type <> 'run_agentic_validation_slice'
   ORDER BY a.action_order LIMIT 1
 )
 UPDATE workflow_test_ids t SET execution_id = s.execution_id, action_id = s.action_id FROM selected s;

@@ -30,12 +30,33 @@ interface WorkflowDefinition {
   enabled: boolean;
 }
 
+interface AgentRunRow {
+  id: string;
+  agent_key: string;
+  status: string;
+  attempt: number;
+  duration_ms: number | null;
+  risk_level: string;
+  output_payload: Record<string, unknown>;
+  correlation_id: string | null;
+  started_at: string;
+}
+
+const AGENT_ARTIFACTS: Record<string, string> = {
+  'atlas-intake': 'TriggerAssessment.v1',
+  'evidence-research': 'EvidencePack.v1',
+  'pulse-signal': 'CommunitySignalSnapshot.v1',
+  'validation-judge': 'ValidationAssessment.v1',
+  'sentinel-risk': 'RiskAssessment.v1',
+};
+
 const EMPTY_SUMMARY: RuntimeSummary = { queued: 0, running: 0, succeeded: 0, retrying: 0, dead_letter: 0 };
 
 export function AutomationCenter() {
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [executions, setExecutions] = useState<RuntimeExecution[]>([]);
   const [workflows, setWorkflows] = useState<WorkflowDefinition[]>([]);
+  const [agentRuns, setAgentRuns] = useState<AgentRunRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -44,16 +65,17 @@ export function AutomationCenter() {
   const loadRuntime = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [workflowResult, executionResult] = await Promise.all([
+    const [workflowResult, executionResult, agentRunResult] = await Promise.all([
       supabase.from('workflow_definitions').select('id,name,event_type,version,enabled').order('priority').order('name'),
       supabase.from('workflow_executions').select(`
         id,status,workflow_version,attempt,duration_ms,error_message,correlation_id,created_at,
         workflow:workflow_definitions(name,workflow_key),
         event:domain_events(event_type)
       `).order('created_at', { ascending: false }).limit(30),
+      supabase.from('agent_runs').select('id,agent_key,status,attempt,duration_ms,risk_level,output_payload,correlation_id,started_at').order('started_at', { ascending: false }).limit(30),
     ]);
-    if (workflowResult.error || executionResult.error) {
-      const queryError = workflowResult.error || executionResult.error;
+    if (workflowResult.error || executionResult.error || agentRunResult.error) {
+      const queryError = workflowResult.error || executionResult.error || agentRunResult.error;
       setError(queryError?.message || 'Workflow runtime data is unavailable.');
       setLoading(false);
       return;
@@ -65,6 +87,7 @@ export function AutomationCenter() {
     }
     setWorkflows((workflowResult.data || []) as WorkflowDefinition[]);
     setExecutions(rows);
+    setAgentRuns((agentRunResult.data || []) as AgentRunRow[]);
     setSummary(nextSummary);
     setLoading(false);
   }, []);
@@ -180,8 +203,36 @@ export function AutomationCenter() {
           </tbody>
         </table>
       </div>
+
+      <div className="overflow-x-auto rounded border border-slate-700 bg-slate-800">
+        <table className="min-w-full text-left text-sm">
+          <caption className="p-3 text-left font-semibold text-white">Agent Runs</caption>
+          <thead className="border-y border-slate-700 text-slate-400">
+            <tr><th className="p-3">Agent</th><th className="p-3">Execution state</th><th className="p-3">Attempts</th><th className="p-3">Artifact</th><th className="p-3">Risk</th><th className="p-3">Policy outcome</th><th className="p-3">Duration</th><th className="p-3">Correlation</th></tr>
+          </thead>
+          <tbody>
+            {agentRuns.map((run) => (
+              <tr key={run.id} className="border-b border-slate-700/60 text-slate-200">
+                <td className="p-3 font-medium">{run.agent_key}</td>
+                <td className="p-3"><Status status={run.status} /></td>
+                <td className="p-3">{run.attempt}</td>
+                <td className="p-3 font-mono text-xs">{AGENT_ARTIFACTS[run.agent_key] || '—'}</td>
+                <td className="p-3">{readString(run.output_payload, 'riskLevel') || run.risk_level}</td>
+                <td className="p-3">{readString(run.output_payload, 'decision') || (run.status === 'succeeded' ? 'artifact finalized' : '—')}</td>
+                <td className="p-3">{run.duration_ms == null ? '—' : `${run.duration_ms} ms`}</td>
+                <td className="p-3 font-mono text-xs" title={run.correlation_id || ''}>{run.correlation_id ? `${run.correlation_id.slice(0, 8)}…` : '—'}</td>
+              </tr>
+            ))}
+            {agentRuns.length === 0 ? <tr><td colSpan={8} className="p-8 text-center text-slate-400">No agent runs have been recorded.</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
+}
+
+function readString(value: Record<string, unknown>, key: string): string | null {
+  return typeof value[key] === 'string' ? value[key] : null;
 }
 
 function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {

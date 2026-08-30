@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Lightbulb, Users, Wrench, BookOpen, Globe, Zap, Menu, X, ChevronDown, Twitter, Linkedin, Facebook, Instagram, Youtube, Github } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { appUrl, developerUrl, publicUrl } from '../../lib/domains';
 
-interface LandingPageProps {
-  onGetStarted: () => void;
-}
-
-export function LandingPage({ onGetStarted }: LandingPageProps) {
+export function LandingPage() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<'citizen' | 'builder' | 'executive' | 'trigger_owner'>('citizen');
@@ -153,12 +150,14 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           <li><button onClick={() => scrollToSection('types')} className="font-mono text-[11px] tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors cursor-pointer">Trigger Types</button></li>
           <li><button onClick={() => scrollToSection('active')} className="font-mono text-[11px] tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors cursor-pointer">Active</button></li>
           <li><button onClick={() => scrollToSection('faq')} className="font-mono text-[11px] tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors cursor-pointer">FAQ</button></li>
+          <li><a href={developerUrl('/docs')} className="font-mono text-[11px] tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors">Developers</a></li>
         </ul>
         <div className="flex items-center gap-4">
-          <button onClick={onGetStarted} className="hidden md:block font-mono text-[11px] tracking-[0.1em] uppercase bg-fire text-white px-[22px] py-[10px] hover:bg-ember transition-all transform hover:-translate-y-px">
+          <a href={appUrl('/login')} className="hidden md:block font-mono text-[11px] uppercase text-mist hover:text-fire">Sign In</a>
+          <a href={appUrl('/signup?intent=create-trigger')} className="hidden md:block font-mono text-[11px] tracking-[0.1em] uppercase bg-fire text-white px-[22px] py-[10px] hover:bg-ember transition-all transform hover:-translate-y-px">
             Start a Trigger
-          </button>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden text-white p-2">
+          </a>
+          <button aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden text-white p-2">
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
@@ -172,9 +171,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             <button onClick={() => scrollToSection('types')} className="font-mono text-sm tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors py-4 border-b text-left" style={{ borderColor: 'rgba(245,240,232,0.06)' }}>Trigger Types</button>
             <button onClick={() => scrollToSection('active')} className="font-mono text-sm tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors py-4 border-b text-left" style={{ borderColor: 'rgba(245,240,232,0.06)' }}>Active</button>
             <button onClick={() => scrollToSection('faq')} className="font-mono text-sm tracking-[0.12em] uppercase text-mist hover:text-fire transition-colors py-4 border-b text-left" style={{ borderColor: 'rgba(245,240,232,0.06)' }}>FAQ</button>
-            <button onClick={() => { onGetStarted(); setMobileMenuOpen(false); }} className="font-mono text-sm tracking-[0.1em] uppercase bg-fire text-white px-8 py-4 hover:bg-ember transition-all mt-6">
+            <a href={appUrl('/signup?intent=create-trigger')} className="font-mono text-sm tracking-[0.1em] uppercase bg-fire text-white px-8 py-4 hover:bg-ember transition-all mt-6">
               Start a Trigger
-            </button>
+            </a>
           </div>
         </div>
       )}
@@ -202,9 +201,9 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           </p>
 
           <div className="flex gap-4 items-center flex-wrap animate-fadeUp opacity-0" style={{ animationDelay: '0.5s', animationFillMode: 'forwards' }}>
-            <button onClick={onGetStarted} className="font-mono text-xs tracking-[0.1em] uppercase bg-fire text-white px-9 py-4 hover:bg-ember transition-all transform hover:-translate-y-0.5">
+            <a href={appUrl('/signup?intent=create-trigger')} className="font-mono text-xs tracking-[0.1em] uppercase bg-fire text-white px-9 py-4 hover:bg-ember transition-all transform hover:-translate-y-0.5">
               Ignite a Trigger
-            </button>
+            </a>
             <button onClick={() => scrollToSection('how')} className="font-mono text-xs tracking-[0.1em] uppercase bg-transparent text-bone px-9 py-4 border hover:border-bone transition-all cursor-pointer" style={{ borderColor: 'rgba(245,240,232,0.25)' }}>
               See How It Works
             </button>
@@ -651,38 +650,38 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             <div>
               <h4 className="font-mono text-[10px] tracking-[0.14em] uppercase text-fire mb-4">Platform</h4>
               <ul className="flex flex-col gap-2.5 list-none">
-                <li><button onClick={() => scrollToSection('how')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">How It Works</button></li>
-                <li><button onClick={() => scrollToSection('types')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Trigger Types</button></li>
-                <li><button onClick={() => openModal('pricing')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Pricing</button></li>
-                <li><a href="/api" className="text-[13px] text-mist hover:text-bone transition-colors">API Documentation</a></li>
+                <li><a href={publicUrl('/how-it-works')} className="text-[13px] text-mist hover:text-bone transition-colors">How It Works</a></li>
+                <li><a href={publicUrl('/trigger-types')} className="text-[13px] text-mist hover:text-bone transition-colors">Trigger Types</a></li>
+                <li><a href={publicUrl('/pricing')} className="text-[13px] text-mist hover:text-bone transition-colors">Pricing</a></li>
+                <li><a href={developerUrl('/docs')} className="text-[13px] text-mist hover:text-bone transition-colors">API Documentation</a></li>
               </ul>
             </div>
             <div>
               <h4 className="font-mono text-[10px] tracking-[0.14em] uppercase text-fire mb-4">Movement</h4>
               <ul className="flex flex-col gap-2.5 list-none">
-                <li><button onClick={() => scrollToSection('active')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Active Triggers</button></li>
-                <li><button onClick={() => openModal('success-stories')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Success Stories</button></li>
-                <li><button onClick={() => openModal('leaderboard')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Leaderboard</button></li>
-                <li><button onClick={() => openModal('community')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Community</button></li>
+                <li><a href={publicUrl('/triggers')} className="text-[13px] text-mist hover:text-bone transition-colors">Active Triggers</a></li>
+                <li><a href={publicUrl('/success-stories')} className="text-[13px] text-mist hover:text-bone transition-colors">Success Stories</a></li>
+                <li><a href={publicUrl('/leaderboard')} className="text-[13px] text-mist hover:text-bone transition-colors">Leaderboard</a></li>
+                <li><a href={publicUrl('/community')} className="text-[13px] text-mist hover:text-bone transition-colors">Community</a></li>
               </ul>
             </div>
             <div>
               <h4 className="font-mono text-[10px] tracking-[0.14em] uppercase text-fire mb-4">Company</h4>
               <ul className="flex flex-col gap-2.5 list-none">
-                <li><button onClick={() => scrollToSection('manifesto')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Manifesto</button></li>
-                <li><a href="/about" className="text-[13px] text-mist hover:text-bone transition-colors">About</a></li>
-                <li><button onClick={() => openModal('careers')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Careers</button></li>
-                <li><button onClick={() => openModal('press')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Press</button></li>
+                <li><a href={publicUrl('/manifesto')} className="text-[13px] text-mist hover:text-bone transition-colors">Manifesto</a></li>
+                <li><a href={publicUrl('/about')} className="text-[13px] text-mist hover:text-bone transition-colors">About</a></li>
+                <li><a href={publicUrl('/careers')} className="text-[13px] text-mist hover:text-bone transition-colors">Careers</a></li>
+                <li><a href={publicUrl('/press')} className="text-[13px] text-mist hover:text-bone transition-colors">Press</a></li>
               </ul>
             </div>
             <div>
               <h4 className="font-mono text-[10px] tracking-[0.14em] uppercase text-fire mb-4">Legal</h4>
               <ul className="flex flex-col gap-2.5 list-none">
-                <li><button onClick={() => openModal('terms')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Terms of Service</button></li>
-                <li><button onClick={() => openModal('community-guidelines')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Community Guidelines</button></li>
-                <li><button onClick={() => openModal('responsible-innovation')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Responsible Innovation</button></li>
-                <li><button onClick={() => openModal('ai-safety')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">AI Safety Policy</button></li>
-                <li><button onClick={() => openModal('global-compliance')} className="text-[13px] text-mist hover:text-bone transition-colors cursor-pointer">Global Compliance</button></li>
+                <li><a href={publicUrl('/terms')} className="text-[13px] text-mist hover:text-bone transition-colors">Terms of Service</a></li>
+                <li><a href={publicUrl('/community-guidelines')} className="text-[13px] text-mist hover:text-bone transition-colors">Community Guidelines</a></li>
+                <li><a href={publicUrl('/responsible-innovation')} className="text-[13px] text-mist hover:text-bone transition-colors">Responsible Innovation</a></li>
+                <li><a href={publicUrl('/ai-safety')} className="text-[13px] text-mist hover:text-bone transition-colors">AI Safety Policy</a></li>
+                <li><a href={publicUrl('/global-compliance')} className="text-[13px] text-mist hover:text-bone transition-colors">Global Compliance</a></li>
               </ul>
             </div>
           </div>

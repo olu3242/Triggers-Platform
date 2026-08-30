@@ -4,6 +4,7 @@ import { SocialChannelButtonRow } from './SocialChannelButtonRow';
 import { SharePreviewCard } from './SharePreviewCard';
 import { SocialGuardrailNotice } from './SocialGuardrailNotice';
 import { supabase } from '../../lib/supabase';
+import { publicUrl } from '../../lib/domains';
 
 interface SocialSharePanelProps {
   ideaId: string;
@@ -23,8 +24,7 @@ export function SocialSharePanel({
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
 
   const generateShareText = () => {
-    const baseUrl = window.location.origin;
-    const ideaUrl = `${baseUrl}/ideas/${ideaId}`;
+    const ideaUrl = publicUrl(`/triggers/${ideaId}`);
 
     let text = '';
 

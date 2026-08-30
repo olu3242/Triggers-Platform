@@ -24,7 +24,11 @@ const persistedIdea: Idea = {
   last_refined_at: null,
   problem_statement: null,
   solution_approach: null,
-  expected_outcomes: null,
+      expected_outcomes: null,
+      agentic_validation_state: 'pending',
+      agentic_validation_confidence: null,
+      agentic_last_evaluated_at: null,
+      agentic_validation_summary: {},
 };
 
 function dependencies(overrides: Partial<IdeaSubmissionDependencies> = {}): IdeaSubmissionDependencies {
