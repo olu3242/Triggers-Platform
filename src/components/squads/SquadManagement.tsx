@@ -6,6 +6,7 @@ import SquadCriteriaForm from './SquadCriteriaForm';
 import SquadCandidateList from './SquadCandidateList';
 import { LoadingSpinner } from '../shared/LoadingSpinner';
 import { AlertCircle } from 'lucide-react';
+import { GrowthInvitationPanel } from './GrowthInvitationPanel';
 
 interface SquadManagementProps {
   triggerId: string;
@@ -89,6 +90,7 @@ export default function SquadManagement({ triggerId }: SquadManagementProps) {
 
   return (
     <div className="space-y-6">
+      <GrowthInvitationPanel triggerId={triggerId} />
       {actionError && (
         <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4">
           <div className="flex items-center gap-3 text-rose-300">

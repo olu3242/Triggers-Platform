@@ -31,8 +31,9 @@ const requireUrl = (name, source, https = false) => {
 console.log(`TRIGGERS ENVIRONMENT CHECK (${mode})`);
 if (mode === 'contract') {
   const example = parseEnv('.env.example');
-  [...frontend, ...server, 'E2E_BASE_URL', 'E2E_ALLOW_MUTATIONS'].forEach(name => { const ok = Object.hasOwn(example, name); line(name, ok ? 'DECLARED' : 'FAIL (not declared)'); failed ||= !ok; });
+  [...frontend, ...server, 'E2E_BASE_URL', 'E2E_ALLOW_MUTATIONS', 'E2E_GROWTH_ISOLATED'].forEach(name => { const ok = Object.hasOwn(example, name); line(name, ok ? 'DECLARED' : 'FAIL (not declared)'); failed ||= !ok; });
   if (example.E2E_ALLOW_MUTATIONS !== 'false') { line('E2E_ALLOW_MUTATIONS default', 'FAIL (must be false)'); failed = true; }
+  if (example.E2E_GROWTH_ISOLATED !== 'false') { line('E2E_GROWTH_ISOLATED default', 'FAIL (must be false)'); failed = true; }
 } else if (mode === 'frontend') {
   requireNames(frontend, local);
   ['VITE_SUPABASE_URL', 'VITE_PUBLIC_SITE_URL', 'VITE_APP_URL', 'VITE_DEVELOPER_URL', 'VITE_API_URL'].forEach(name => requireUrl(name, local));

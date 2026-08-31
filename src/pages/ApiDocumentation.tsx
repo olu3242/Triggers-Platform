@@ -53,14 +53,15 @@ export function ApiDocumentation() {
           }
         },
         {
-          name: 'Vote on Idea',
+          name: 'Cast or Switch Community Signal',
           method: 'POST',
-          endpoint: '/votes',
-          description: 'Cast a vote for an idea',
+          endpoint: '/rest/v1/rpc/cast_community_signal',
+          description: 'Atomically cast or switch the authenticated user’s Upward or Try Again signal',
           auth: 'Required',
           body: {
-            idea_id: 'uuid',
-            user_id: 'uuid'
+            p_idea_id: 'uuid',
+            p_signal: 'upward | try_again',
+            p_idempotency_key: 'unique string'
           }
         },
         {
@@ -80,15 +81,15 @@ export function ApiDocumentation() {
       category: 'Squads & Collaboration',
       items: [
         {
-          name: 'Join Squad',
+          name: 'Redeem Squad Invitation',
           method: 'POST',
-          endpoint: '/squads',
-          description: 'Join a squad for a trigger',
+          endpoint: '/rest/v1/rpc/redeem_growth_invitation',
+          description: 'Redeem an account-bound, purpose-bound invitation; actor identity comes from the JWT',
           auth: 'Required',
           body: {
-            trigger_id: 'uuid',
-            user_id: 'uuid',
-            role: 'string'
+            p_token: 'secret token',
+            p_purpose: 'squad_membership',
+            p_idempotency_key: 'unique string'
           }
         },
         {
