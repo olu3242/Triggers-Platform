@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { publicUrl } from '../lib/domains';
 import type { Database } from '../lib/supabase';
+import { getReferralCode } from '../services/growthEngines';
 
 type Referral = Database['public']['Tables']['referrals']['Row'];
 
@@ -44,32 +45,12 @@ export function useReferrals() {
   }
 
   async function generateReferralLink() {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (user) {
-      setReferralLink(publicUrl(`/join?ref=${encodeURIComponent(user.id)}`));
+    try {
+      const code = await getReferralCode();
+      setReferralLink(publicUrl(`/join?ref=${encodeURIComponent(code)}`));
+    } catch {
+      setReferralLink('');
     }
-  }
-
-  async function createReferral(referredUserId: string) {
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      throw new Error('You must be logged in');
-    }
-
-    const { error: insertError } = await supabase
-      .from('referrals')
-      .insert([
-        {
-          referrer_id: user.id,
-          referred_user: referredUserId,
-        },
-      ]);
-
-    if (insertError) throw insertError;
-
-    loadReferrals();
   }
 
   const totalReferrals = referrals.length;
@@ -84,7 +65,6 @@ export function useReferrals() {
     totalReferrals,
     rewardedReferrals,
     tokensEarned,
-    createReferral,
     refresh: loadReferrals,
   };
 }

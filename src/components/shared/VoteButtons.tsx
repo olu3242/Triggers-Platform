@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { TrendingUp, RotateCcw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { castCommunitySignal, retractCommunitySignal, type CommunitySignal } from '../../services/growthEngines';
 
 interface VoteButtonsProps {
   ideaId?: string;
@@ -37,23 +38,21 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
     void loadExistingVote();
   }, [ideaId, triggerId, user]);
 
-  const handleVote = async (voteType: 'upward' | 'try_again') => {
+  const handleVote = async (voteType: CommunitySignal) => {
     if (!user || voting) return;
 
     try {
       setVoting(true);
       setError(null);
 
-      const { error } = await supabase.from('trigger_votes').insert({
-        user_id: user.id,
-        idea_id: ideaId || null,
-        trigger_id: triggerId || null,
-        vote_type: voteType,
-      });
-
-      if (error) throw error;
-
-      setUserVote(voteType);
+      if (!ideaId) throw new Error('Community signals require an idea');
+      if (userVote === voteType) {
+        await retractCommunitySignal(ideaId);
+        setUserVote(null);
+      } else {
+        await castCommunitySignal(ideaId, voteType);
+        setUserVote(voteType);
+      }
       onVoteSuccess?.();
     } catch (error) {
       console.error('Error voting:', error);
@@ -68,7 +67,9 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
       <div className="flex items-center space-x-3">
       <button
         onClick={() => handleVote('upward')}
-        disabled={voting || userVote !== null}
+        disabled={voting || !user}
+        aria-pressed={userVote === 'upward'}
+        aria-label={userVote === 'upward' ? 'Retract Upward Trigger' : 'Cast Upward Trigger'}
         className={`flex items-center space-x-2 px-4 py-2 border transition-all font-barlow-condensed font-bold uppercase tracking-wide ${
           userVote === 'upward'
             ? 'bg-green-600 border-green-500 text-white'
@@ -80,7 +81,9 @@ export function VoteButtons({ ideaId, triggerId, onVoteSuccess }: VoteButtonsPro
       </button>
       <button
         onClick={() => handleVote('try_again')}
-        disabled={voting || userVote !== null}
+        disabled={voting || !user}
+        aria-pressed={userVote === 'try_again'}
+        aria-label={userVote === 'try_again' ? 'Retract Try Again Trigger' : 'Cast Try Again Trigger'}
         className={`flex items-center space-x-2 px-4 py-2 border transition-all font-barlow-condensed font-bold uppercase tracking-wide ${
           userVote === 'try_again'
             ? 'bg-amber-600 border-amber-500 text-white'

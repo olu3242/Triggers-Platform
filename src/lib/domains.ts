@@ -16,6 +16,10 @@ export const publicUrl = (path = '/') => urlFor(domains.public, path);
 export const appUrl = (path = '/') => urlFor(domains.app, path);
 export const developerUrl = (path = '/') => urlFor(domains.developer, path);
 export const apiUrl = (path = '/') => urlFor(domains.api, path);
+export const referralJoinUrl = (code: string) => {
+  if (!/^TRG-[A-F0-9]{16}$/i.test(code)) throw new Error('Invalid referral code.');
+  return appUrl(`/signup?ref=${encodeURIComponent(code.toUpperCase())}`);
+};
 
 export type Surface = 'public' | 'app' | 'developer';
 const publicPaths = new Set(['/', '/how-it-works', '/trigger-types', '/pricing', '/triggers', '/success-stories', '/leaderboard', '/community', '/manifesto', '/about', '/careers', '/press', '/terms', '/community-guidelines', '/responsible-innovation', '/ai-safety', '/global-compliance', '/faq']);
